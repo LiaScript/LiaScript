@@ -5,6 +5,7 @@ module Lia.Settings.Types exposing
     , PlaybackState(..)
     , Settings
     , TTS
+    , currentTocDepth
     , fromGroup
     , init
     , submenuID
@@ -50,8 +51,10 @@ type alias Settings =
     , decals : Bool
     , hideVideoComments : Bool
 
-    -- levels of the table of contents expanded by default, counted from the top
+    -- levels of the table of contents expanded by default (1 to 6), the one of
+    -- the course header wins and is not persisted, see `currentTocDepth`
     , tocDepth : Int
+    , courseTocDepth : Maybe Int
     , sync : Maybe Bool
     , showQRCode : Bool
     , tts : TTS
@@ -165,6 +168,7 @@ init hasShareApi isFullscreen mode =
     , decals = False
     , hideVideoComments = False
     , tocDepth = 2
+    , courseTocDepth = Nothing
     , sync = Just False
     , showQRCode = False
     , tts =
@@ -184,6 +188,13 @@ init hasShareApi isFullscreen mode =
     , offline = Nothing
     , hasIndex = False
     }
+
+
+{-| The depth of the course header or the one of the user.
+-}
+currentTocDepth : Settings -> Int
+currentTocDepth settings =
+    Maybe.withDefault settings.tocDepth settings.courseTocDepth
 
 
 {-| The menu of a `data-group-id`, see `Library.Group`.

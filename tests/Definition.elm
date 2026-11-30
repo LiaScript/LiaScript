@@ -128,6 +128,11 @@ cases_Suite =
                 Types.add_macros (header "@m: course\nformula: f {c}") (header "@m: import\nformula: f {i}\n@n: import")
                     |> (\d -> ( Dict.toList d.macro, Dict.toList d.formulas ))
                     |> Expect.equal ( [ ( "m", "course" ), ( "n", "import" ) ], [ ( "\\f", "{c}" ) ] )
+        , test "tocDepth is only taken from the course, not from imports" <|
+            \_ ->
+                ( Types.add_macros (header "author: A") (header "tocDepth: 4"), Types.add_macros (header "tocDepth: 3") (header "tocDepth: 4") )
+                    |> Tuple.mapBoth (.macro >> Dict.get "tocDepth") (.macro >> Dict.get "tocDepth")
+                    |> Expect.equal ( Nothing, Just "3" )
         , test "a section wins over the course macros" <|
             \_ ->
                 Types.merge (header "@m: course\nauthor: A") (Just (header "@m: section"))

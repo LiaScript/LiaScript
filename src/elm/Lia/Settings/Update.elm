@@ -35,7 +35,7 @@ type Msg
     | ChangeEditor String
     | ChangeLang String
     | ChangeFontSize Int
-    | ChangeTocDepth String
+    | ChangeTocDepth (Maybe Int)
     | SwitchMode Mode
     | Handle Event
     | ShareCourse String
@@ -85,6 +85,10 @@ update main msg model =
                     newSettings
                         |> no_log Nothing
                         |> Return.batchEvent (Service.TTS.preferBrowser newSettings.tts.preferBrowser)
+
+                -- `LIA.settings.tocDepth = 3`
+                ( Nothing, _, ( "tocDepth", depth ) ) ->
+                    update main (ChangeTocDepth (Result.toMaybe (JD.decodeValue JD.int depth))) model
 
                 _ ->
                     case event.service of
@@ -332,8 +336,11 @@ update main msg model =
         ChangeLang lang ->
             log { model | lang = lang }
 
-        ChangeTocDepth depth ->
-            log { model | tocDepth = String.toInt depth |> Maybe.withDefault model.tocDepth }
+        ChangeTocDepth (Just depth) ->
+            log { model | tocDepth = clamp 1 6 depth, courseTocDepth = Nothing }
+
+        ChangeTocDepth Nothing ->
+            Return.val model
 
         Change audio_setting ->
             let

@@ -134,6 +134,20 @@ suite =
                     in
                     [ Set.toList first.collapsed, Set.toList deep.collapsed, Set.toList closedAgain.collapsed ]
                         |> Expect.equal [ [ 1 ], [], [ 0 ] ]
+            , test "reveal counts the levels of the tree, not the number of #" <|
+                \_ ->
+                    let
+                        collapsed depth indentations =
+                            indentations
+                                |> List.indexedMap (\i indentation -> Section.init 0 i (Section.Base indentation [] ""))
+                                |> Array.fromList
+                                |> (\sections -> Index.reveal depth 0 sections IndexModel.init)
+                                |> .collapsed
+                                |> Set.toList
+                    in
+                    -- skipped levels, and a course that does not start with its top level
+                    [ collapsed 2 [ 1, 3, 5, 6 ], collapsed 3 [ 1, 3, 5, 6 ], collapsed 2 [ 2, 3, 1, 2, 3 ] ]
+                        |> Expect.equal [ [ 1, 2 ], [ 2 ], [ 3 ] ]
             , test "Toggle collapses and expands the subsections of a section" <|
                 \_ ->
                     let

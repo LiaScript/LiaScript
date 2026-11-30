@@ -108,12 +108,13 @@ default base appendix =
 
 {-| Add the definitions of an imported template `temp` to the course `orig`.
 Macros and formulas of `orig` win, attributes and resources are appended and
-a different `onload` is appended to the original one.
+a different `onload` is appended to the original one. `tocDepth` is a setting
+of the course itself and not taken from a template.
 -}
 add_macros : Definition -> Definition -> Definition
 add_macros orig temp =
     { orig
-        | macro = Dict.union orig.macro temp.macro
+        | macro = Dict.union orig.macro (Dict.remove "tocDepth" temp.macro)
         , attributes = appendNew orig.attributes temp.attributes
         , onload =
             if orig.onload /= temp.onload then
