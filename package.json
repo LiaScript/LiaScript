@@ -139,11 +139,12 @@
   },
   "overrides": {
     "node-elm-compiler": {
-      "cross-spawn": "6.0.6"
+      "cross-spawn": "6.0.10"
     },
     "external-editor": {
       "tmp": "^0.2.7"
     },
+    "glob@11": "^15.0.3",
     "echarts-wordcloud": {
       "echarts": "$echarts"
     }
