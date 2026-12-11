@@ -758,7 +758,7 @@ notRecognized =
         , afterAlphaNum
             |> andThen
                 (\isEmail ->
-                    regex "@\\w[\\w.]+"
+                    regex "@(?=\\w[\\w.]+)"
                         |> Context.warnIf (always (not isEmail)) "macro"
                 )
         ]

@@ -38,6 +38,20 @@ suite =
                                 ]
                             ]
                         )
+        , test "an unknown macro name ends at the first underscore, like any text" <|
+            \_ ->
+                section "Call @my_var_name here\n"
+                    |> Parser.parse_section identity (default "" "")
+                    |> Result.map .body
+                    |> Expect.equal
+                        (Ok
+                            [ Paragraph []
+                                [ Chars "Call @my" []
+                                , Italic (Chars "var" []) []
+                                , Chars "name here" []
+                                ]
+                            ]
+                        )
         , test "a task list within a list item keeps the following list item in the list" <|
             \_ ->
                 section "1. a\n\n   - [ ] x\n   - y\n\n   P\n"
