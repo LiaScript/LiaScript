@@ -14,7 +14,6 @@ import Combine
         , maybe
         , or
         , primitive
-        , putState
         , regex
         , runParser
         , string
@@ -35,12 +34,17 @@ nodes and for `<foreignObject>`s within an `<svg>`.
 -}
 parse : Parser Context x -> Parser Context (Node x)
 parse parser =
-    regex "[ \t]*<[ \t]*"
-        |> keep tagName
-        |> map Tuple.pair
-        |> ignore whitespace
-        |> andMap (many attrParser)
-        |> andThen (tag parser)
+    regex "[ \t]*"
+        |> keep Context.location
+        |> ignore (regex "<[ \t]*")
+        |> andThen
+            (\location ->
+                tagName
+                    |> map Tuple.pair
+                    |> ignore whitespace
+                    |> andMap (many attrParser)
+                    |> andThen (tag location parser)
+            )
 
 
 {-| An attribute, relative URLs are resolved against the course base.
@@ -52,8 +56,11 @@ attrParser =
         |> andThen Params.parse
 
 
-tag : Parser Context x -> ( Tag.Type, Parameters ) -> Parser Context (Node x)
-tag parser ( tagType, attributes ) =
+{-| The element behind its tag name and attributes, `location` is where the
+`<` of the tag stands.
+-}
+tag : ( Int, Int ) -> Parser Context x -> ( Tag.Type, Parameters ) -> Parser Context (Node x)
+tag location parser ( tagType, attributes ) =
     case tagType of
         Tag.HtmlNode name ->
             -- without a closing tag the content would be parsed up to the end
@@ -104,7 +111,7 @@ tag parser ( tagType, attributes ) =
             whitespace
                 |> ignore (string ">")
                 |> keep (stringTill (closingTag "svg"))
-                |> andThen (svg parser attributes)
+                |> andThen (svg location parser attributes)
                 |> requireClosing "svg"
 
 
@@ -209,10 +216,11 @@ sameTags name =
 
 {-| An `<svg>` without `<foreignObject>`s is kept as raw HTML. Otherwise the
 foreignObjects are cut out and their content is parsed as Markdown, the parser
-state (effects, footnotes, ...) is passed on from one to the next.
+state (effects, footnotes, ...) is passed on from one to the next. Problems
+within them are noted at `location`, the start of the `<svg>`.
 -}
-svg : Parser Context x -> Parameters -> String -> Parser Context (Node x)
-svg parser attributes code =
+svg : ( Int, Int ) -> Parser Context x -> Parameters -> String -> Parser Context (Node x)
+svg location parser attributes code =
     case cutForeignObjects code of
         ( _, [] ) ->
             succeed (InnerHtml (toStringNode "svg" attributes code))
@@ -233,7 +241,7 @@ svg parser attributes code =
                                 ( state, [] )
                                 foreignObjects
                     in
-                    putState newState
+                    Context.putNested location newState
                         |> keep (succeed (SvgNode attributes svgCode (List.reverse parsed)))
                 )
 

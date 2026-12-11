@@ -334,7 +334,7 @@ inject ignoreIndentation ( source, call ) =
                         in
                         -- the state first, `prependExpansion` adds its bookkeeping for the checker
                         putState (Context.countMacro (String.length expansion) newState)
-                            |> ignore (prependExpansion (present expansion))
+                            |> ignore (prependExpansion (String.length source) (present expansion))
 
                     else
                         -- the call does not fit into the budget, it stays as
@@ -399,11 +399,12 @@ prepend code =
 
 {-| `prepend` for an expansion, with the bookkeeping for the checker: the
 lines of the expansion are not counted (`line_offset`) and the range of the
-expansion is kept, warnings within get the line of the call (see
-`Context.warnWith`). A nested expansion only grows the outer range.
+call (`callLength` characters before the current position) and of the
+expansion is kept, warnings within get the location of the call (see
+`Context.locationOf`). A nested expansion only grows the outer range.
 -}
-prependExpansion : String -> Parser Context ()
-prependExpansion code =
+prependExpansion : Int -> String -> Parser Context ()
+prependExpansion callLength code =
     primitive
         (\state stream ->
             let
@@ -416,12 +417,14 @@ prependExpansion code =
                 expansion =
                     if stream.position < check.expansion.end then
                         { start = check.expansion.start
+                        , call = check.expansion.call
                         , end = check.expansion.end + String.length code
                         , line_offset = check.expansion.line_offset
                         }
 
                     else
-                        { start = stream.position
+                        { start = stream.position - callLength
+                        , call = stream.position
                         , end = stream.position + String.length code
                         , line_offset = check.line_offset
                         }
@@ -567,13 +570,14 @@ unguard =
 
 {-| Expand all macros within a string (a parameter). An `@` that is no known
 macro (e.g. `@input`) is kept as text. The rest of the input is only left if
-a recursive macro stops the expansion.
+a recursive macro stops the expansion. The bookkeeping of the checker refers
+to the stream, so it is kept as it was: a parameter adds no lines to it.
 -}
 expand : Context -> String -> ( Context, String )
 expand state str =
     case runParser expandAll state str of
         Ok ( newState, stream, expanded ) ->
-            ( newState, expanded ++ stream.input )
+            ( { newState | check = state.check }, expanded ++ stream.input )
 
         _ ->
             ( state, str )

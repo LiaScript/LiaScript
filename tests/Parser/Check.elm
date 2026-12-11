@@ -308,13 +308,12 @@ suite =
                     Ok ( definition, _ ) ->
                         [ "text"
                         , ""
-                        , "@broken"
+                        , "ab @broken"
                         , ""
                         , "a [( b"
                         ]
                             |> warnings definition
-                            |> List.map (\( line, _, rule ) -> ( line, rule ))
-                            |> Expect.equal [ ( 2, "quiz" ), ( 4, "quiz" ) ]
+                            |> Expect.equal [ ( 2, 3, "quiz" ), ( 4, 2, "quiz" ) ]
 
                     Err msg ->
                         Expect.fail msg
@@ -324,11 +323,74 @@ suite =
                     Ok ( definition, _ ) ->
                         [ "text", "", "@outer", "", "a [( b" ]
                             |> warnings definition
-                            |> List.map (\( line, _, rule ) -> ( line, rule ))
-                            |> Expect.equal [ ( 2, "quiz" ), ( 4, "quiz" ) ]
+                            |> Expect.equal [ ( 2, 0, "quiz" ), ( 4, 2, "quiz" ) ]
 
                     Err msg ->
                         Expect.fail msg
+        , test "text behind an expansion keeps the column of the source line" <|
+            \_ ->
+                case Parser.parse_definition "" "" "<!--\n@long: Hello World!!\n@two\none\n\ntwo\n@end\n-->\n# T\n" of
+                    Ok ( definition, _ ) ->
+                        [ "Some @long text [( x"
+                        , ""
+                        , "Some @two text [( x"
+                        , "y [( z"
+                        ]
+                            |> warnings definition
+                            |> Expect.equal [ ( 0, 16, "quiz" ), ( 2, 15, "quiz" ), ( 3, 2, "quiz" ) ]
+
+                    Err msg ->
+                        Expect.fail msg
+        , test "a warning within a macro listing is reported at the line of the listing" <|
+            \_ ->
+                case Parser.parse_definition "" "" "<!--\n@bad: @0 [( x\n-->\n# T\n" of
+                    Ok ( definition, _ ) ->
+                        [ "text"
+                        , ""
+                        , "```js @bad"
+                        , "code"
+                        , "```"
+                        ]
+                            |> warnings definition
+                            |> Expect.equal [ ( 2, 0, "quiz" ) ]
+
+                    Err msg ->
+                        Expect.fail msg
+        , test "an expansion within a parameter does not shift the lines behind it" <|
+            \_ ->
+                case Parser.parse_definition "" "" "<!--\n@wrap: [@0]\n@two\none\n\ntwo\n@end\n-->\n# T\n" of
+                    Ok ( definition, _ ) ->
+                        [ "@wrap(@two)"
+                        , ""
+                        , "a [( b"
+                        ]
+                            |> warnings definition
+                            |> Expect.equal [ ( 2, 2, "quiz" ) ]
+
+                    Err msg ->
+                        Expect.fail msg
+        , test "a problem within an ascii-art string is reported at the drawing" <|
+            \_ ->
+                [ "text"
+                , ""
+                , "```ascii"
+                , "\"[[X] q\""
+                , "```"
+                , ""
+                , "a [( b"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( 2, 0, "quiz" ), ( 6, 2, "quiz" ) ]
+        , test "a problem within an svg foreignObject is reported at the svg" <|
+            \_ ->
+                [ "text"
+                , ""
+                , "<svg width=\"10\" height=\"10\"><foreignObject>[[X] q</foreignObject></svg>"
+                , ""
+                , "a [( b"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( 2, 0, "quiz" ), ( 4, 2, "quiz" ) ]
         , test "a narrator comment needs its text in the next line" <|
             \_ ->
                 [ "--{{0}}--"

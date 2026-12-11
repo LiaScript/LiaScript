@@ -343,14 +343,17 @@ check model =
                     else
                         "$"
 
+                needle =
+                    delimiter ++ code ++ delimiter
+
                 ( found, location ) =
-                    case String.indexes (delimiter ++ code ++ delimiter) (String.dropLeft position body) |> List.head of
+                    case String.indexes needle (String.dropLeft position body) |> List.head of
                         Just i ->
                             let
                                 before =
                                     String.left (position + i) body
                             in
-                            ( position + i
+                            ( position + i + String.length needle
                             , ( title + 1 + (String.indexes "\n" before |> List.length)
                               , String.length before - (String.indexes "\n" before |> List.reverse |> List.head |> Maybe.withDefault -1) - 1
                               )
@@ -388,10 +391,25 @@ check model =
                 |> Tuple.second
             )
 
+        -- without a title there is no section, LiaScript shows nothing; the line behind the header
+        noSection =
+            if Array.isEmpty model.lia.sections && String.trim model.source /= "" then
+                [ problem
+                    (lineOf "-->" |> Maybe.map ((+) 1) |> Maybe.withDefault 1 |> min (Array.length lines))
+                    0
+                    "parse-error"
+                    ( model.lia.error |> Maybe.withDefault "The course has no section."
+                    , "A course needs at least one title line starting with `#`, e.g. `# Title`. Everything before the first title is the header, as an HTML comment `<!-- ... -->`."
+                    )
+                ]
+
+            else
+                []
+
         ( problems, formulaList ) =
             (parseSection 0 model.lia).sections
                 |> Array.toIndexedList
-                |> List.foldl (\( i, sec ) -> section i sec) ( header ++ unusedImports, [] )
+                |> List.foldl (\( i, sec ) -> section i sec) ( header ++ unusedImports ++ noSection, [] )
     in
     JE.object
         [ ( "problems", JE.list identity problems )
@@ -716,13 +734,23 @@ load model lia code templates =
             )
 
         ( Nothing, _ ) ->
-            ( { model
-                | state =
-                    lia.error
-                        |> Maybe.withDefault ""
-                        |> Error.Report.add model.state
-              }
-            , Cmd.none
+            let
+                new_model =
+                    { model
+                        | lia = lia
+                        , state =
+                            lia.error
+                                |> Maybe.withDefault ""
+                                |> Error.Report.add model.state
+                    }
+            in
+            ( new_model
+            , -- the checker always answers, also for a course without a title
+              if model.cmd == "check" then
+                check new_model
+
+              else
+                Cmd.none
             )
 
 

@@ -376,22 +376,27 @@ svgbody len =
 {-| An ASCII drawing ```` ```ascii ````.
 -}
 svgbob : Parser Context Parameters -> Parser Context Markdown.Block
-svgbob =
-    map Markdown.ASCII
-        >> andMap
-            (c_frame
-                |> andThen svgbody
-                |> andThen svgbobSub
+svgbob attributes =
+    map Markdown.ASCII attributes
+        |> andMap
+            (Context.location
+                |> andThen
+                    (\location ->
+                        c_frame
+                            |> andThen svgbody
+                            |> andThen (svgbobSub location)
+                    )
             )
-        >> ignore spaces
-        >> ignore newline
+        |> ignore spaces
+        |> ignore newline
 
 
 {-| Convert the drawing, verbatim parts `"..."` are parsed as LiaScript with the
-current context.
+current context. Problems within them are noted at `location`, the start of
+the drawing.
 -}
-svgbobSub : ( Maybe Inlines, String ) -> Parser Context ( Maybe Inlines, SvgBob.Configuration Markdown.Blocks )
-svgbobSub ( caption, str ) =
+svgbobSub : ( Int, Int ) -> ( Maybe Inlines, String ) -> Parser Context ( Maybe Inlines, SvgBob.Configuration Markdown.Blocks )
+svgbobSub location ( caption, str ) =
     let
         svg =
             SvgBob.getElements
@@ -429,7 +434,7 @@ svgbobSub ( caption, str ) =
                             )
                             ( context, [] )
             in
-            putState newContext
+            Context.putNested location newContext
                 |> keep
                     (succeed
                         ( caption

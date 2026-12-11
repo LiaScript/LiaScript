@@ -13,9 +13,11 @@ module Lia.Parser.Context exposing
     , inRef
     , init
     , limitMacros
+    , location
     , nested
     , nestedMacro
     , popAbort
+    , putNested
     , refLevel
     , remember
     , searchIndex
@@ -32,10 +34,12 @@ parsing. It is passed to all successively applied parser.
 import Array
 import Combine
     exposing
-        ( Parser
+        ( InputStream
+        , Parser
         , app
         , currentColumn
         , currentLine
+        , currentLocation
         , ignore
         , keep
         , modifyState
@@ -127,8 +131,10 @@ field, since every field of `Context` costs parsing time:
   - `warnings`: syntax problems, see `warnIf`
   - `line_offset`: corrects the parser line after macro expansions, which add
     lines that are not in the source file
-  - `expansion`: the range of the current macro expansion in the parsed text
-    and the `line_offset` at its start, see `Macro.prependExpansion`
+  - `expansion`: the current macro expansion in the parsed text: `start` and
+    `call` are the range of the call, `call` and `end` the range of the
+    expanded text, `line_offset` the offset at the call, see
+    `Macro.prependExpansion`
   - `steps`: all animation steps used in the section
   - `formulas`: all formulas of the section, the checker validates them with
     KaTeX
@@ -137,7 +143,7 @@ field, since every field of `Context` costs parsing time:
 type alias Check =
     { warnings : List Warning
     , line_offset : Int
-    , expansion : { start : Int, end : Int, line_offset : Int }
+    , expansion : { start : Int, call : Int, end : Int, line_offset : Int }
     , steps : List Int
     , formulas : List { display : Bool, code : String }
     }
@@ -220,7 +226,7 @@ init seed search_index global =
     , check =
         { warnings = []
         , line_offset = 0
-        , expansion = { start = 0, end = 0, line_offset = 0 }
+        , expansion = { start = 0, call = 0, end = 0, line_offset = 0 }
         , steps = []
         , formulas = []
         }
@@ -261,14 +267,12 @@ warnWith toRule p =
                                 check =
                                     newState.check
 
-                                warning =
-                                    { line =
-                                        if stream.position < state.check.expansion.end then
-                                            state.check.expansion.line_offset + currentLine { stream | position = state.check.expansion.start }
+                                ( line, column ) =
+                                    locationOf state stream
 
-                                        else
-                                            state.check.line_offset + currentLine stream
-                                    , column = currentColumn stream
+                                warning =
+                                    { line = line
+                                    , column = column
                                     , rule = rule
                                     }
                             in
@@ -282,6 +286,80 @@ warnWith toRule p =
 
                 result ->
                     result
+        )
+
+
+{-| The line and column of the parser in the source text of the section.
+Lines count from 0, lines added by macro expansions are not counted
+(`line_offset`). Within an expansion the call is reported, behind an
+expansion on the same line the column is the one of the source text, not of
+the expanded text.
+-}
+locationOf : Context -> InputStream -> ( Int, Int )
+locationOf state stream =
+    let
+        expansion =
+            state.check.expansion
+
+        call =
+            currentLocation { stream | position = expansion.start }
+    in
+    if stream.position < expansion.end then
+        ( expansion.line_offset + call.line, call.column )
+
+    else if
+        expansion.end
+            > 0
+            && not (String.contains "\n" (String.slice expansion.start expansion.call stream.data))
+            && not (String.contains "\n" (String.slice expansion.end stream.position stream.data))
+    then
+        ( state.check.line_offset + currentLine stream
+        , call.column + (expansion.call - expansion.start) + (stream.position - expansion.end)
+        )
+
+    else
+        ( state.check.line_offset + currentLine stream, currentColumn stream )
+
+
+{-| The location of the parser, see `locationOf`.
+-}
+location : Parser Context ( Int, Int )
+location =
+    primitive (\state stream -> ( state, stream, Ok (locationOf state stream) ))
+
+
+{-| `putState` for a state that comes from a nested parse of text that is not
+part of the stream (`"..."` in ascii art, `<foreignObject>`s in svg). The
+line bookkeeping of the stream is kept, the warnings of the nested parse are
+reported at the given location of the surrounding block.
+-}
+putNested : ( Int, Int ) -> Context -> Parser Context ()
+putNested ( line, column ) inner =
+    primitive
+        (\outer stream ->
+            let
+                check =
+                    inner.check
+
+                new =
+                    List.length check.warnings - List.length outer.check.warnings
+            in
+            ( { inner
+                | check =
+                    { check
+                        | warnings =
+                            (check.warnings
+                                |> List.take new
+                                |> List.map (\w -> { w | line = line, column = column })
+                            )
+                                ++ List.drop new check.warnings
+                        , line_offset = outer.check.line_offset
+                        , expansion = outer.check.expansion
+                    }
+              }
+            , stream
+            , Ok ()
+            )
         )
 
 
