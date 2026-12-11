@@ -391,11 +391,19 @@ check model =
                 |> Tuple.second
             )
 
+        -- the last line of the file, a newline at its end opens no further line
+        lastLine =
+            if String.endsWith "\n" model.source then
+                max 1 (Array.length lines - 1)
+
+            else
+                Array.length lines
+
         -- without a title there is no section, LiaScript shows nothing; the line behind the header
         noSection =
             if Array.isEmpty model.lia.sections && String.trim model.source /= "" then
                 [ problem
-                    (lineOf "-->" |> Maybe.map ((+) 1) |> Maybe.withDefault 1 |> min (Array.length lines))
+                    (lineOf "-->" |> Maybe.map ((+) 1) |> Maybe.withDefault 1 |> min lastLine)
                     0
                     "parse-error"
                     ( model.lia.error |> Maybe.withDefault "The course has no section."
