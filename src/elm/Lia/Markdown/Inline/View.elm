@@ -5,8 +5,8 @@ module Lia.Markdown.Inline.View exposing
     , onError
     , reduce
     , view
-    , viewMedia
     , viewDragHint
+    , viewMedia
     , viewQuizDrops
     , view_inf
     , viewer

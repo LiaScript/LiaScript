@@ -24,6 +24,20 @@ suite =
                     |> Parser.parse_section (\_ -> "#42") (default "" "")
                     |> Result.map .body
                     |> Expect.equal (Ok [ Paragraph [] [ Ref (Link [ Chars "link" [] ] "#42" Nothing) [] ] ])
+        , test "an unknown macro does not hide the rest of the line" <|
+            \_ ->
+                section "[@handle](http://x.org) and @unknown *it*\n"
+                    |> Parser.parse_section identity (default "" "")
+                    |> Result.map .body
+                    |> Expect.equal
+                        (Ok
+                            [ Paragraph []
+                                [ Ref (Link [ Chars "@handle" [] ] "http://x.org" Nothing) []
+                                , Chars " and @unknown " []
+                                , Italic (Chars "it" []) []
+                                ]
+                            ]
+                        )
         , test "the seed of a section is used for random numbers" <|
             \_ ->
                 [ 1, 2, 12345 ]

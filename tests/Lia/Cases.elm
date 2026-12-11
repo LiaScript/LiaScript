@@ -7,8 +7,8 @@ everything here works without it.
 -}
 
 import Array
-import Expect
 import Dict
+import Expect
 import Html
 import Html.Attributes
 import Json.Decode as JD
@@ -221,7 +221,18 @@ suite =
                         model =
                             course "# A\n\n# B\n"
                     in
-                    { model | sections = Array.indexedMap (\i s -> if i == 1 then { s | error = Just "boom-error" } else s) model.sections }
+                    { model
+                        | sections =
+                            Array.indexedMap
+                                (\i s ->
+                                    if i == 1 then
+                                        { s | error = Just "boom-error" }
+
+                                    else
+                                        s
+                                )
+                                model.sections
+                    }
                         |> view 1200
                         |> Query.has [ Selector.text "boom-error" ]
             , test "closing the classroom dialog on the backend page goes back to the overview" <|
@@ -302,7 +313,18 @@ suite =
                             in
                             { sec | effect_model = { effect | javascript = Array.map (\js -> { js | result = Just (Script.Text "42") }) effect.javascript } }
                     in
-                    { loaded | sections = Array.indexedMap (\i sec -> if i == 1 then withResult sec else sec) loaded.sections }
+                    { loaded
+                        | sections =
+                            Array.indexedMap
+                                (\i sec ->
+                                    if i == 1 then
+                                        withResult sec
+
+                                    else
+                                        sec
+                                )
+                                loaded.sections
+                    }
                         |> settings (\s -> { s | mode = Slides })
                         |> view 1200
                         |> Query.find [ Selector.class "lia-notes" ]
@@ -383,4 +405,3 @@ decoded readme =
 events : List Event -> List String
 events =
     List.map (Event.encode >> JE.encode 0)
-

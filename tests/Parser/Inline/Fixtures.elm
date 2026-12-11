@@ -8,8 +8,8 @@ module Parser.Inline.Fixtures exposing
     , embed
     , footnoteMark
     , formula
-    , htmlVoid
     , htmlNode
+    , htmlVoid
     , image
     , italic
     , link

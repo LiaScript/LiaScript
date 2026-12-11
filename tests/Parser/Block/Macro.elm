@@ -1,7 +1,7 @@
 module Parser.Block.Macro exposing
     ( expansion_Suite
-    , location_Suite
     , inlineUsage_Suite
+    , location_Suite
     , parameterized_Suite
     , simple_Suite
     , undefined_Suite

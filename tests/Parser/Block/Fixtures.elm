@@ -2,8 +2,8 @@ module Parser.Block.Fixtures exposing
     ( Case
     , alertQuote
     , bulletList
-    , hline
     , header
+    , hline
     , orderedList
     , paragraph
     , parse

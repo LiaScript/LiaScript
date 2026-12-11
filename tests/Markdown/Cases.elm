@@ -7,34 +7,34 @@ corpora, which are otherwise used as a golden master.
 import Array
 import Dict
 import Expect
-import Test.Html.Event as HE
-import Test.Html.Query as Query
-import Test.Html.Selector as Selector
 import HtmlSnapshot
+import I18n.Translations exposing (Lang, en)
 import Json.Decode as JD
 import Json.Encode as JE
-import Lia.Markdown.Effect.Script.Types as Script
-import Lia.Markdown.Gallery.Update as GalleryUpdate
-import Lia.Markdown.Task.Update as TaskUpdate
-import I18n.Translations exposing (Lang, en)
+import Lia.Definition.Types exposing (default)
 import Lia.Markdown.Code.Sync as CSync
 import Lia.Markdown.Config as MConfig
-import Lia.Markdown.Update as MU
-import Lia.Markdown.View as MView
-import Lia.Settings.Types as Settings exposing (Mode(..))
-import Lia.Sync.Types as Sync
-import Return
-import Service.Event as Event
-import Lia.Definition.Types exposing (default)
+import Lia.Markdown.Effect.Script.Types as Script
+import Lia.Markdown.Gallery.Update as GalleryUpdate
 import Lia.Markdown.Inline.Types as Inline
 import Lia.Markdown.Quiz.Types as Quiz exposing (Type(..))
 import Lia.Markdown.Quiz.Update as QuizUpdate
 import Lia.Markdown.Survey.Update as SurveyUpdate
 import Lia.Markdown.Table.Update as TableUpdate
+import Lia.Markdown.Task.Update as TaskUpdate
 import Lia.Markdown.Types exposing (Block(..), Blocks)
+import Lia.Markdown.Update as MU
+import Lia.Markdown.View as MView
 import Lia.Parser.Parser as Parser
 import Lia.Section as Section
+import Lia.Settings.Types as Settings exposing (Mode(..))
+import Lia.Sync.Types as Sync
+import Return
+import Service.Event as Event
 import Test exposing (Test, describe, test)
+import Test.Html.Event as HE
+import Test.Html.Query as Query
+import Test.Html.Selector as Selector
 
 
 suite : Test
@@ -423,7 +423,6 @@ suite =
                     case withSubReturn "<script>2</script>\n\ntext\n" of
                         Ok clicked ->
                             let
-
                                 -- JavaScript replies with the same track, the section is popped by Lia.Update
                                 reply =
                                     clicked.events

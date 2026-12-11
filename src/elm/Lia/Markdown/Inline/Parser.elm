@@ -31,6 +31,7 @@ import Combine
         , modifyState
         , onsuccess
         , or
+        , primitive
         , regex
         , regexWith
         , runParser
@@ -670,6 +671,7 @@ strings =
                 , stringWithStyle
                 , stringSpaces
                 , HTML.parse inlines |> map IHTML
+                , notRecognized
                 , stringCharacters
                 , lineBreak
                 , stringBase2
@@ -734,9 +736,53 @@ ellipsis =
     string "..." |> onsuccess (Chars "…")
 
 
+{-| **@private:** `[[`, `[(`, `{{`, `$$`, `$\\frac`, `](`, `<tag` or `@name`
+that end up as text are most likely broken quizzes, effects, formulas, links,
+HTML or unknown macros. They are kept as text and a warning is noted for the
+checker. An unknown `@name` is only the name, the rest of the line is parsed
+as usual (links, emphasis, ...).
+-}
+notRecognized : Parser Context (Parameters -> Inline)
+notRecognized =
+    choice
+        [ regex "\\[(?=\\(|\\[(?!\\?\\]\\]))" |> Context.warnIf (always True) "quiz"
+        , regex "\\{(?=\\{)" |> Context.warnIf (always True) "effect"
+        , regex "\\$(?=\\$)" |> Context.warnIf (always True) "formula"
+
+        -- shortcut: a single unclosed $ only counts if LaTeX follows in the line, "5 $" is common text
+        , regex "\\$(?=[^$\n]*(?:\\\\[a-zA-Z]|[\\^_]\\{))" |> Context.warnIf (always True) "formula"
+        , regex "\\](?=\\()" |> Context.warnIf (always True) "link"
+
+        -- a tag the HTML parser could not read: unclosed, wrong order, broken attribute
+        , regex "<(?=/?[a-zA-Z][\\w-]*(?:/?>|\\s+[\\w-]+(?:=|\\s*/?>)))" |> Context.warnIf (always True) "html"
+        , afterAlphaNum
+            |> andThen
+                (\isEmail ->
+                    regex "@\\w[\\w.]+"
+                        |> Context.warnIf (always (not isEmail)) "macro"
+                )
+        ]
+        |> map Chars
+
+
+{-| **@private:** An @ behind a letter or digit is part of an email address.
+-}
+afterAlphaNum : Parser s Bool
+afterAlphaNum =
+    primitive
+        (\state stream ->
+            ( state
+            , stream
+            , String.slice (stream.position - 1) stream.position stream.data
+                |> String.any Char.isAlphaNum
+                |> Ok
+            )
+        )
+
+
 stringCharacters : Parser s (Parameters -> Inline)
 stringCharacters =
-    regex "[\\[\\]\\(\\)~:_;=${}\\-+\"*<>|']"
+    regex "[\\[\\]\\(\\)~:_;=${}\\-+\"*<>|'@]"
         |> map Chars
 
 
@@ -764,16 +810,25 @@ stringExceptions =
         |> onsuccess (Chars "")
 
 
-{-| **@private:** A backslash at the end of a line.
+{-| **@private:** A backslash at the end of a line. It also takes the newline,
+so an empty line behind does not end the paragraph and the next block becomes
+part of it. Courses use this for gap-texts (`text \` + empty line + `[[x]]`),
+every other block is noted for the checker.
 -}
-lineBreak : Parser s (Parameters -> Inline)
+lineBreak : Parser Context (Parameters -> Inline)
 lineBreak =
     string "\\\n"
+        |> keep (peek (Regex.contains joinsBlock) (succeed True) (succeed False))
+        |> Context.warnIf identity "linebreak"
         |> onsuccess (always (IHTML (InnerHtml "<br>") []))
+
+
+joinsBlock : Regex
+joinsBlock =
+    Regex.fromString "^[ \\t]*\\n(?![ \\t]*(?:\\n|$|\\[\\[|\\[\\())"
+        |> Maybe.withDefault Regex.never
 
 
 code : Parser s (Parameters -> Inline)
 code =
     inlineCode |> map Verbatim
-
-

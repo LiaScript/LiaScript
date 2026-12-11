@@ -19,7 +19,7 @@ import Combine
         )
 import Combine.Char exposing (anyChar)
 import Lia.Markdown.Quiz.Block.Types exposing (Quiz, State(..))
-import Lia.Parser.Context exposing (Context)
+import Lia.Parser.Context as Context exposing (Context)
 import Lia.Parser.Helper exposing (newline, spaces)
 
 
@@ -52,6 +52,7 @@ brackets : String -> (String -> Context -> Parser Context (Quiz opt)) -> Parser 
 brackets begin fn =
     string begin
         |> keep (string1Till (string "]]"))
+        |> Context.warnIf (String.contains "\n") "input-newline"
         |> andThen
             (\s ->
                 withState (fn s)

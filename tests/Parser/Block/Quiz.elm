@@ -4,8 +4,8 @@ module Parser.Block.Quiz exposing
     , dashPrefixedHints_Suite
     , escapedChars_Suite
     , generic_Suite
-    , hints_Suite
     , hintsWithNestedBlocks_Suite
+    , hints_Suite
     , indentedOptions_Suite
     , indentedQuizTypes_Suite
     , inlineStyledBlank_Suite
@@ -162,8 +162,8 @@ multipleChoice_Suite =
             \_ ->
                 {- [[X]] correct
 
-                     - one
-                     - two
+                   - one
+                   - two
                 -}
                 parse "[[X]] correct\n\n      - one\n      - two\n"
                     |> Expect.equal
@@ -1169,7 +1169,7 @@ indentedOptions_Suite =
 {-| An option's block content may itself contain a nested Quiz, to build a
 sub-question that only makes sense once the outer option is picked. The
 nested quiz's marker must be indented at least as far as the exact width of
-its enclosing option's own marker (here: `[(X)] ` is 6 characters wide)
+its enclosing option's own marker (here: `[(X)]` is 6 characters wide)
 
   - see `indentedOptions_Suite` above for the sibling-vs-nested distinction this
     relies on.
@@ -1182,9 +1182,9 @@ nestedQuiz_Suite =
             \_ ->
                 {- [(X)] dies ist ein absatz
 
-                         das ist ein anderer absatz
+                   das ist ein anderer absatz
 
-                         [[X]] eine zeile mit einrückung
+                   [[X]] eine zeile mit einrückung
                 -}
                 parse "[(X)] dies ist ein absatz\n\n      das ist ein anderer absatz\n\n      [[X]] eine zeile mit einrückung\n"
                     |> Expect.equal
@@ -1228,9 +1228,9 @@ optionWithCodeFence_Suite =
             \_ ->
                 {- [( )] Beispiel 1
 
-                         ``` js
-                         console.log("hi")
-                         ```
+                   ``` js
+                   console.log("hi")
+                   ```
                 -}
                 parse "[( )] Beispiel 1\n\n      ``` js\n      console.log(\"hi\")\n      ```\n"
                     |> Expect.equal
@@ -1304,8 +1304,8 @@ optionWithOrderedList_Suite =
             \_ ->
                 {- [( )] asdfasfd
 
-                         1. asdfaf
-                         2. asdfasfd
+                   1. asdfaf
+                   2. asdfasfd
                 -}
                 parse "[( )] asdfasfd\n\n      1. asdfaf\n      2. asdfasfd\n"
                     |> Expect.equal
@@ -1328,9 +1328,9 @@ optionWithOrderedList_Suite =
             \_ ->
                 {- [( )] asdfasfd
 
-                         1. asdfaf
+                   1. asdfaf
 
-                         2. asdfasfd
+                   2. asdfasfd
                 -}
                 parse "[( )] asdfasfd\n\n      1. asdfaf\n\n      2. asdfasfd\n"
                     |> Expect.equal
@@ -1354,7 +1354,7 @@ optionWithOrderedList_Suite =
 
 {-| A Quiz-Vector can itself be nested inside a bullet-list item, exactly like
 any other block content. This exercises `Vector.Parser.item`'s indentation
-math in a context where a *second* `Indent.push` (the list's own "  ") is
+math in a context where a _second_ `Indent.push` (the list's own " ") is
 already active on the stack when the option's own marker-width push happens -
 a scenario that isn't exercised by `indentedOptions_Suite` (which only deals
 with a single, top-level indentation level). The option's own required indent
@@ -1492,7 +1492,7 @@ optionInBulletList_Suite =
 
 {-| Same as `optionInBulletList_Suite`, but nested inside a blockquote instead
 of a list - the blockquote pushes its own `"> ?"` indentation level, which is
-a *non-whitespace* pattern (unlike a list's plain "  "), exercising the other
+a _non-whitespace_ pattern (unlike a list's plain " "), exercising the other
 branch of `Lia.Parser.Indentation.maybePar_`.
 -}
 optionInBlockquote_Suite : Test
@@ -1505,7 +1505,8 @@ optionInBlockquote_Suite =
                 -}
                 parse "> - [(X)] Beispiel 2\n> - [( )] Beispiel 3\n"
                     |> Expect.equal
-                        [ Quote [] Nothing
+                        [ Quote []
+                            Nothing
                             [ Quiz []
                                 { quiz =
                                     Vector_Type
@@ -1530,7 +1531,8 @@ optionInBlockquote_Suite =
                 -}
                 parse "> - [(X)] Beispiel 2\n>\n>        ``` js\n>        console.log(\"x\")\n>        ```\n>\n> - [( )] Beispiel 3\n"
                     |> Expect.equal
-                        [ Quote [] Nothing
+                        [ Quote []
+                            Nothing
                             [ Quiz []
                                 { quiz =
                                     Vector_Type
@@ -1556,7 +1558,8 @@ optionInBlockquote_Suite =
                 -}
                 parse "> [(X)] Beispiel 2\n> [( )] Beispiel 3\n> - [[?]] dies ist ein Test\n>\n>        $$\\frac{1}{a}$$\n"
                     |> Expect.equal
-                        [ Quote [] Nothing
+                        [ Quote []
+                            Nothing
                             [ Quiz []
                                 { quiz =
                                     Vector_Type
@@ -1576,7 +1579,7 @@ optionInBlockquote_Suite =
         ]
 
 
-{-| A Quiz-Vector can also be nested inside an *ordered* list item - same
+{-| A Quiz-Vector can also be nested inside an _ordered_ list item - same
 mechanism as `optionInBulletList_Suite`, just with `Lia.Markdown.Parser.ordered_list`'s
 own `"   "` (3-space) push active instead of a bullet list's `"  "`.
 -}

@@ -36,7 +36,7 @@ slug =
     fuzzRegex "[A-Za-z0-9]+(-[A-Za-z0-9]+){0,3}"
 
 
-{-| A simple absolute URL, e.g. "https://example.com/path".
+{-| A simple absolute URL, e.g. "<https://example.com/path">.
 -}
 httpUrl : Fuzzer String
 httpUrl =

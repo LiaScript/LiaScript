@@ -108,7 +108,8 @@ matrix_Suite =
                                     [ "ColA", "ColB" ]
                                     [ [ chars " Row1" ], [ chars " Row2" ] ]
                             , id = 0
-                            } Nothing
+                            }
+                            Nothing
                         ]
         ]
 
@@ -137,7 +138,8 @@ matrixIndentation_Suite =
                         [ "A", "B" ]
                         [ [ chars " Row1" ], [ chars " Row2" ] ]
                 , id = 0
-                } Nothing
+                }
+                Nothing
             ]
     in
     describe "a matrix's header and rows accept every combination of optional dash marker and shared indent"
@@ -323,7 +325,8 @@ vector_Suite =
                                     ]
                                     Categorical
                             , id = 0
-                            } Nothing
+                            }
+                            Nothing
                         ]
         , test "single-choice, numeric ids -> Quantitative analysis" <|
             \_ ->
@@ -348,7 +351,8 @@ vector_Suite =
                                     ]
                                     Quantitative
                             , id = 0
-                            } Nothing
+                            }
+                            Nothing
                         ]
         , test "single-choice, non-numeric ids -> Categorical analysis" <|
             \_ ->
@@ -365,7 +369,8 @@ vector_Suite =
                                     ]
                                     Categorical
                             , id = 0
-                            } Nothing
+                            }
+                            Nothing
                         ]
         ]
 
@@ -435,7 +440,8 @@ indentedTypes_Suite =
                                     [ "ColA", "ColB" ]
                                     [ [ chars " Row1" ], [ chars " Row2" ] ]
                             , id = 0
-                            } Nothing
+                            }
+                            Nothing
                         ]
         , test "a categorical Vector-survey, labeled options, indented under its question paragraph - the docs' own presentation style" <|
             \_ ->
@@ -464,7 +470,8 @@ indentedTypes_Suite =
                                     ]
                                     Categorical
                             , id = 0
-                            } Nothing
+                            }
+                            Nothing
                         ]
         , test "a categorical Vector-survey with bare, label-less ids does NOT merge when indented - it falls back to two standalone Quiz fill-in-the-blanks" <|
             \_ ->
@@ -519,7 +526,8 @@ optionInBulletList_Suite =
                                             ]
                                             Categorical
                                     , id = 0
-                                    } Nothing
+                                    }
+                                    Nothing
                               ]
                             ]
                         ]
@@ -549,7 +557,8 @@ optionInBulletList_Suite =
                                             ]
                                             Categorical
                                     , id = 0
-                                    } Nothing
+                                    }
+                                    Nothing
                               ]
                             ]
                         ]
@@ -574,7 +583,8 @@ optionInBlockquote_Suite =
                 -}
                 parse "> [[red]] is it red\n>\n>        ``` js\n>        console.log(\"x\")\n>        ```\n>\n> [[green]] green\n"
                     |> Expect.equal
-                        [ Quote [] Nothing
+                        [ Quote []
+                            Nothing
                             [ Survey []
                                 { survey =
                                     Vector True
@@ -583,7 +593,8 @@ optionInBlockquote_Suite =
                                         ]
                                         Categorical
                                 , id = 0
-                                } Nothing
+                                }
+                                Nothing
                             ]
                         ]
         ]

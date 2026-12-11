@@ -54,6 +54,71 @@ suite =
                 ]
                     |> warnings (default "" "")
                     |> Expect.equal []
+        , test "broken quizzes, effects and macros are found at their position" <|
+            \_ ->
+                [ "Text [[X] right"
+                , "a [( b"
+                , "{{1}"
+                , "--{{2}--"
+                , "@undefinedMacro(1,2)"
+                , ""
+                , "| a | b |"
+                , "|---|---|"
+                , "| [[X] | 1 |"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal
+                        [ ( 0, 5, "quiz" )
+                        , ( 1, 2, "quiz" )
+                        , ( 2, 0, "effect" )
+                        , ( 3, 2, "effect" )
+                        , ( 4, 0, "macro" )
+                        , ( 8, 2, "quiz" )
+                        ]
+        , test "HTML that could not be parsed" <|
+            \_ ->
+                [ "<div>"
+                , "text"
+                , ""
+                , "a <b>bold <i>both</b> italic</i>"
+                , "a <span style=\"color:red>red</span>"
+                , "a <b and c> and <br> and <i>ok</i>"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal
+                        [ ( 0, 0, "html" )
+                        , ( 3, 2, "html" )
+                        , ( 3, 17, "html" )
+                        , ( 4, 2, "html" )
+                        , ( 4, 28, "html" )
+                        ]
+        , test "an input that runs into the next line" <|
+            \_ ->
+                [ "- [[X] right"
+                , "- [[ ]] wrong"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( 0, 2, "input-newline" ) ]
+        , test "a single $ is only a problem if LaTeX follows" <|
+            \_ ->
+                [ "costs 5 $"
+                , "a $\\frac{1}{2} b"
+                , "a $x_{1} b"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( 1, 2, "formula" ), ( 2, 2, "formula" ) ]
+        , test "a line break with an empty line behind joins the next block" <|
+            \_ ->
+                [ "text \\"
+                , ""
+                , "next block"
+                , ""
+                , "gap-text \\"
+                , ""
+                , "[[ 96 ]]"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( 0, 5, "linebreak" ) ]
         ]
 
 

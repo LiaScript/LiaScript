@@ -87,9 +87,10 @@ task list, indented one level (4 spaces, matching `Task.Parser.item`'s own
 
 Each task list - nested or not - gets its own entry in `task_vector`, pushed
 at the point its own `Task.Parser.parse` finishes. Since the nested list is
-parsed as part of building its parent item's content, it finishes *first*,
+parsed as part of building its parent item's content, it finishes _first_,
 so the nested list ends up at `id = 0` and the outer one at `id = 1` - the
 `task_vector` index reflects parse-completion order, not source order.
+
 -}
 nested_Suite : Test
 nested_Suite =
