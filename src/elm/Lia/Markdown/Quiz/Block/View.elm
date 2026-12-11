@@ -7,9 +7,9 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events exposing (onClick, onInput)
 import I18n.Translations as Translations
-import Lia.Markdown.Inline.Stringify as Stringify
 import Json.Decode as JD
 import Lia.Markdown.Inline.Config exposing (Config)
+import Lia.Markdown.Inline.Stringify as Stringify
 import Lia.Markdown.Inline.Types exposing (Inlines)
 import Lia.Markdown.Inline.View exposing (dropHere, dropZoneLabel, viewer)
 import Lia.Markdown.Quiz.Block.Types exposing (Quiz, State(..))

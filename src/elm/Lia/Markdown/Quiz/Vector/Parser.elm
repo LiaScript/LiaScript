@@ -23,6 +23,7 @@ import Combine
         , or
         , regex
         , sepBy1
+        , skip
         , string
         , succeed
         , withColumn
@@ -32,7 +33,7 @@ import Lia.Markdown.Inline.Parser exposing (line)
 import Lia.Markdown.Inline.Types exposing (Inlines)
 import Lia.Markdown.Quiz.Vector.Types exposing (Quiz, State(..))
 import Lia.Markdown.Types as Markdown
-import Lia.Parser.Context exposing (Context)
+import Lia.Parser.Context as Context exposing (Context)
 import Lia.Parser.Helper exposing (newline, spaces)
 import Lia.Parser.Indentation as Indent
 
@@ -65,11 +66,25 @@ parse blocks =
         (radioButton
             |> blockGroup blocks
             |> map (toQuiz SingleChoice)
+            |> ignore (mixed "\\[\\[[ xX]\\]\\]")
         )
         (checkButton
             |> blockGroup blocks
             |> map (toQuiz MultipleChoice)
+            |> ignore (mixed "\\[\\([ xX]\\)\\]")
         )
+
+
+{-| For the checker: the next line is an option of the other kind, single and
+multiple choice options were mixed and become two quizzes.
+-}
+mixed : String -> Parser Context ()
+mixed option =
+    regex "[ \\t]*"
+        |> keep (Context.warnIf (always True) "quiz-mix" (regex option))
+        |> lookAhead
+        |> maybe
+        |> skip
 
 
 {-| This is the block-based counterpart of `group`: instead of a single `Inlines`

@@ -11,6 +11,7 @@ import Combine
         , ignore
         , keep
         , lazy
+        , lookAhead
         , many
         , many1
         , manyTill
@@ -113,6 +114,7 @@ annotations `<!-- ... -->` in front.
 
 Tables, drawings, headers, quotes, lists, HTML, galleries and paragraphs that
 contain quiz inputs `[[...]]` become gap-text quizzes (`checkQuiz`).
+
 -}
 elements : Parser Context Markdown.Block
 elements =
@@ -164,6 +166,7 @@ elements =
         , md_annotations
             |> andThen (\attr -> Quiz.parse blocks attr |> map (Markdown.Quiz attr))
             |> andMap (solution "quiz" (.quiz_vector >> Array.length))
+            |> ignore detachedScript
         , md_annotations
             |> map Markdown.Task
             |> andMap (Task.parse blocks)
@@ -501,6 +504,7 @@ A line starting with a block marker (`>`, `<`, a list item) is tried as a
 header at every level of nested quotes, lists or HTML blocks, so its underline
 has to follow directly in any case. Otherwise HTML spanning many lines would be
 parsed again on every level.
+
 -}
 isSetext : String -> Bool
 isSetext input =
@@ -641,6 +645,7 @@ unordered_list =
                 |> many
                 |> ignore Indent.check
             )
+        |> ignore (misindented 2)
 
 
 {-| An ordered list `1.`, the items are indented by 3 spaces, the number is
@@ -662,6 +667,26 @@ ordered_list =
                 |> many
                 |> ignore Indent.check
             )
+        |> ignore (misindented 3)
+
+
+{-| For the checker: a line behind a list that is indented by less than the
+`width` of its items, or by a tab, does not belong to the list anymore. The
+indentation of the surrounding blocks (lists, quotes) is removed first.
+-}
+misindented : Int -> Parser Context ()
+misindented width =
+    let
+        tooShort spaces =
+            String.contains "\t" spaces || (spaces /= "" && String.length spaces < width)
+    in
+    -- empty lines, also those of quotes
+    regex "(?:[ \t>]*\n)*"
+        |> keep Indent.check
+        |> keep (Context.warnIf tooShort "indentation" (regex "[ \t]*(?=\\S)"))
+        |> lookAhead
+        |> maybe
+        |> skip
 
 
 {-| A newline, the indentation (if there is any) is consumed in front of it.
@@ -752,8 +777,21 @@ paragraph : Parser Context Inlines
 paragraph =
     checkParagraph
         |> ignore Indent.skip
-        |> keep (many1 (Indent.check |> ignore (regex "[ \t]*") |> ignore allowedLine |> keep line |> ignore newline))
+        |> keep (many1 (Indent.check |> ignore (regex "[ \t]*") |> ignore allowedLine |> ignore tableLike |> keep line |> ignore newline))
         |> map (joinLines >> combine)
+
+
+{-| A paragraph line that looks like a table row `| ... |` or a format row
+`--|--` is most likely a broken table, noted for the checker.
+-}
+tableLike : Parser Context ()
+tableLike =
+    peek (Regex.contains tableText) (Context.warnIf (always True) "table" (succeed ())) (succeed ())
+
+
+tableText : Regex.Regex
+tableText =
+    regexStart "\\|[^\\n]*\\||\\|?[ \\t]*:?-{2,}:?[ \\t]*\\|[ \\t]*:?-{2,}"
 
 
 {-| A paragraph line cannot be empty and cannot start another block: a
@@ -807,22 +845,48 @@ regexStart pattern =
 
 
 {-| A line that could not be parsed as a block, it is shown with all errors.
+A solution `***` or a hint `[[?]]` here is not directly behind its quiz.
 -}
 problem : Parser Context Markdown.Block
 problem =
     Indent.skip
         |> ignore Indent.check
-        |> keep lineWithProblems
+        |> keep
+            (peek (Regex.contains (regexStart "[ \t]*\\*{3,}[ \t]*\n")) (succeed "solution") <|
+                peek (trimSpaces >> startsWith "[[?]]") (succeed "hint") <|
+                    peek (trimSpaces >> startsWith "```") (succeed "code") <|
+                        peek (trimSpaces >> startsWith "--{{") (succeed "comment-gap") <|
+                            -- a line with only spaces is no error
+                            peek (Regex.contains (regexStart "[ \t]*\n")) (succeed "")
+                            <|
+                                succeed "problem"
+            )
+        |> andThen (\rule -> Context.warnIf (\_ -> rule /= "") rule lineWithProblems)
         |> ignore newline
         |> map Markdown.Problem
 
 
-{-| An HTML comment that is not an annotation.
+{-| A `<script>` behind a quiz, that is separated by empty lines or by the
+solution, is not the script of the quiz. Noted for the checker, nothing is
+consumed.
+-}
+detachedScript : Parser Context ()
+detachedScript =
+    regex "\\s*"
+        |> keep (Context.warnIf (always True) "script" (regex "[ \t]*<script"))
+        |> lookAhead
+        |> maybe
+        |> skip
+
+
+{-| An HTML comment that is not an annotation. Only `<!--- ... --->` is meant
+as a free comment, others are noted for the checker.
 -}
 htmlComment : Parser Context Markdown.Block
 htmlComment =
     Indent.skip
         |> ignore Indent.check
+        |> ignore (peek (startsWith "<!---") (succeed ()) (Context.warnIf (always True) "comment" (succeed ())))
         |> ignore (comment Combine.Char.anyChar)
         |> onsuccess Markdown.HtmlComment
 

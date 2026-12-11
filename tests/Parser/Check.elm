@@ -119,6 +119,157 @@ suite =
                 ]
                     |> warnings (default "" "")
                     |> Expect.equal [ ( 0, 5, "linebreak" ) ]
+        , test "broken tables" <|
+            \_ ->
+                [ "| a | b |"
+                , "|---|---|"
+                , "| 1 | 2 | 3 |"
+                , "| 1 \\| 2 | |"
+                , ""
+                , "| a | b |"
+                , "|-x-|---|"
+                , ""
+                , "a | b"
+                , "--|--"
+                , ""
+                , "| a | b |"
+                , "|---|---|"
+                , "| 1 | 2"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal
+                        [ ( 2, 0, "table-cells" )
+                        , ( 6, 0, "table" )
+                        , ( 9, 0, "table" )
+                        , ( 13, 0, "table" )
+                        ]
+        , test "unclosed code, formula, link and mixed quizzes" <|
+            \_ ->
+                [ "a $$b"
+                , ""
+                , "[link](http://x.org and ![image](i.png"
+                , ""
+                , "[[X]] a"
+                , "[( )] b"
+                , ""
+                , "[(X)] c"
+                , ""
+                , "[[X]] d"
+                , ""
+                , "```js"
+                , "let a = 1"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal
+                        [ ( 0, 2, "formula" )
+                        , ( 2, 5, "link" )
+                        , ( 2, 31, "link" )
+                        , ( 5, 0, "quiz-mix" )
+                        , ( 11, 0, "code" )
+                        ]
+        , test "free comments, only <!--- ---> is allowed" <|
+            \_ ->
+                [ "<!-- free -->"
+                , ""
+                , "<!--- allowed --->"
+                , ""
+                , "<!-- style=\"color: red\" -->"
+                , "styled"
+                , ""
+                , "<!-- class=\"lost\" -->"
+                , ""
+                , "not styled"
+                , ""
+                , "<!-- --{{1}}-- hidden narrator -->"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( 0, 0, "comment" ), ( 7, 0, "comment" ) ]
+        , test "quiz parts in the right order give no warnings" <|
+            \_ ->
+                [ "[[ok]]"
+                , "[[?]] hint"
+                , "<script>true</script>"
+                , "***"
+                , "solution"
+                , "***"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal []
+        , test "detached solution, hint and script" <|
+            \_ ->
+                [ "[[ok]]"
+                , ""
+                , "***"
+                , "solution"
+                , "***"
+                , ""
+                , "[[ok]]"
+                , "***"
+                , "solution"
+                , "***"
+                , "[[?]] hint"
+                , ""
+                , "[[ok]]"
+                , ""
+                , "<script>true</script>"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal
+                        [ ( 2, 0, "solution" )
+                        , ( 4, 0, "solution" )
+                        , ( 10, 0, "hint" )
+                        , ( 14, 0, "script" )
+                        ]
+        , test "a line indented less than its list item falls out of the list" <|
+            \_ ->
+                [ "1. three spaces needed"
+                , "  two given"
+                , ""
+                , "- a"
+                , ""
+                , "  right"
+                , "  - nested"
+                , "   one short"
+                , ""
+                , "1. a"
+                , "\ttab"
+                , ""
+                , "no indentation is a new paragraph"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( 1, 0, "indentation" ), ( 7, 2, "indentation" ), ( 10, 0, "indentation" ) ]
+        , test "the indentation within quotes" <|
+            \_ ->
+                [ ">1. a"
+                , ">  falls out"
+                , ""
+                , "> 1. a"
+                , ">"
+                , ">    stays"
+                , ""
+                , "> - a"
+                , ">"
+                , "> - b"
+                , "> after the list"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( 1, 2, "indentation" ) ]
+        , test "a task list followed by a list item stays within its list" <|
+            \_ ->
+                [ "1. a"
+                , ""
+                , "   - [ ] x"
+                , "   - y"
+                , ""
+                , "   P"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal []
+        , test "a line with only spaces is no problem" <|
+            \_ ->
+                [ "---", " ", "text" ]
+                    |> warnings (default "" "")
+                    |> Expect.equal []
         ]
 
 

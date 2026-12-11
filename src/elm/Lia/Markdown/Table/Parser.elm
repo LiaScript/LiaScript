@@ -8,6 +8,7 @@ import Combine
     exposing
         ( Parser
         , andMap
+        , andThen
         , choice
         , ignore
         , keep
@@ -45,9 +46,10 @@ import Lia.Markdown.Table.Types
         , toCell
         , toMatrix
         )
-import Lia.Parser.Context exposing (Context)
-import Lia.Parser.Helper exposing (spaces)
+import Lia.Parser.Context as Context exposing (Context)
+import Lia.Parser.Helper exposing (peek, spaces)
 import Lia.Parser.Indentation as Indent
+import Regex exposing (Regex)
 import Set
 
 
@@ -313,19 +315,47 @@ row =
             )
 
 
+{-| A table without header. A second row that looks like a separator, but is
+none, and rows with another number of cells are noted for the checker.
+-}
 simple : Parser Context (Int -> Table)
 simple =
     row
-        |> many1
+        |> andThen
+            (\first ->
+                peek (Regex.contains brokenFormat) (Context.warnIf (always True) "table" (succeed ())) (succeed ())
+                    |> keep (many (sameCells first row))
+                    |> map ((::) first)
+            )
         |> map (Table None True [] [])
 
 
+{-| A table with header and format row, the format and all rows are checked
+for the number of cells of the header.
+-}
 formatted : Parser Context (Int -> Table)
 formatted =
     row
-        |> map (Table None True)
-        |> andMap format
-        |> andMap (many row)
+        |> andThen
+            (\head ->
+                format
+                    |> sameCells head
+                    |> map (Table None True head)
+                    |> andMap (many (sameCells head row))
+            )
+
+
+sameCells : List a -> Parser Context (List b) -> Parser Context (List b)
+sameCells first =
+    Context.warnIf (List.length >> (/=) (List.length first)) "table-cells"
+
+
+{-| A line with a cell of only dashes, which is no complete format row.
+-}
+brokenFormat : Regex
+brokenFormat =
+    Regex.fromString "^[ \\t]*\\|(?:[^|\\n]*\\|)*?[ \\t]*:?-{3,}:?[ \\t]*\\|"
+        |> Maybe.withDefault Regex.never
 
 
 format : Parser Context (List String)

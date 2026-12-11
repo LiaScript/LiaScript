@@ -1,9 +1,9 @@
 module Lia.Markdown.Effect.Script.Update exposing
     ( execute
     , getAll
-    , revealSolution
     , getVisible
     , handle
+    , revealSolution
     , run
     , setRunning
     , submit

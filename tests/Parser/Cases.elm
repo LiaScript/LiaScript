@@ -38,6 +38,24 @@ suite =
                                 ]
                             ]
                         )
+        , test "a task list within a list item keeps the following list item in the list" <|
+            \_ ->
+                section "1. a\n\n   - [ ] x\n   - y\n\n   P\n"
+                    |> Parser.parse_section identity (default "" "")
+                    |> Result.map .body
+                    |> Expect.equal
+                        (Ok
+                            [ OrderedList []
+                                [ ( "1"
+                                  , [ Paragraph [] [ Chars "a" [] ]
+                                    , Task [] { id = 0, items = [ [ Paragraph [] [ Chars "x" [] ] ] ] }
+                                    , BulletList [] [ [ Paragraph [] [ Chars "y" [] ] ] ]
+                                    , Paragraph [] [ Chars "P" [] ]
+                                    ]
+                                  )
+                                ]
+                            ]
+                        )
         , test "the seed of a section is used for random numbers" <|
             \_ ->
                 [ 1, 2, 12345 ]

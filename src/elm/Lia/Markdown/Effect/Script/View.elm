@@ -34,7 +34,8 @@ view config id attr =
                 Just result ->
                     if node.edit then
                         Html.span [ Attr.class "flex items-center" ]
-                            [ editor config.lang config.theme
+                            [ editor config.lang
+                                config.theme
                                 node.highlighting
                                 id
                                 (case node.modify of
@@ -427,7 +428,8 @@ editor lang theme mode id subPattern code =
                 _ ->
                     ( EditCode id, code )
     in
-    modal lang True
+    modal lang
+        True
         (Edit False id)
         Nothing
         [ Editor.editor

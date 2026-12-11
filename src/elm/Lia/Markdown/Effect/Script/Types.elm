@@ -107,7 +107,7 @@ type alias Script a =
     }
 
 
-{-| Matches subscriptions to other scripts, i.e. ``@input(`topic`)``.
+{-| Matches subscriptions to other scripts, i.e. `` @input(`topic`) ``.
 -}
 inputTopic : Regex.Regex
 inputTopic =
@@ -191,7 +191,7 @@ count =
 
 
 {-| All published text results as `(topic, result)`, these replace the
-``@input(`topic`)`` macros of subscribed scripts and code blocks.
+`` @input(`topic`) `` macros of subscribed scripts and code blocks.
 -}
 outputs : Scripts a -> List ( String, String )
 outputs =

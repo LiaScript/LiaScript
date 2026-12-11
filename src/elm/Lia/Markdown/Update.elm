@@ -485,6 +485,7 @@ mergeInto id acc r =
 
 ponytail: only top-level blocks and blocks within effects are checked, recurse
 into lists, quotes and HTML if quizzes or surveys are used there.
+
 -}
 solutions :
     { s | quiz_vector : QuizTypes.Vector, survey_vector : SurveyTypes.Vector }
