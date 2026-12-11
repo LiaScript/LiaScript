@@ -270,6 +270,64 @@ suite =
                 [ "---", " ", "text" ]
                     |> warnings (default "" "")
                     |> Expect.equal []
+        , test "macro parameters" <|
+            \_ ->
+                case Parser.parse_definition "" "" "<!--\n@one: [@0]\n@inner: @one(@0)\n-->\n# T\n" of
+                    Ok ( definition, _ ) ->
+                        [ "@one(`a, b`) and @one(a)"
+                        , "@one(Hello, World)"
+                        , "@one(f(x), y)"
+                        , "@inner(a, b)"
+                        ]
+                            |> warnings definition
+                            |> Expect.equal
+                                [ ( 1, 0, "macro-params" )
+                                , ( 2, 0, "macro-paren" )
+                                , ( 3, 0, "macro-params" )
+                                ]
+
+                    Err msg ->
+                        Expect.fail msg
+        , test "lines added by a macro expansion are not counted" <|
+            \_ ->
+                case Parser.parse_definition "" "" "<!--\n@two\none\n\ntwo\n@end\n-->\n# T\n" of
+                    Ok ( definition, _ ) ->
+                        [ "@two"
+                        , ""
+                        , "a [( b"
+                        ]
+                            |> warnings definition
+                            |> Expect.equal [ ( 2, 2, "quiz" ) ]
+
+                    Err msg ->
+                        Expect.fail msg
+        , test "a warning within a macro expansion gets the line of the call" <|
+            \_ ->
+                case Parser.parse_definition "" "" "<!--\n@broken\none\n\n[[X] two\n@end\n-->\n# T\n" of
+                    Ok ( definition, _ ) ->
+                        [ "text"
+                        , ""
+                        , "@broken"
+                        , ""
+                        , "a [( b"
+                        ]
+                            |> warnings definition
+                            |> List.map (\( line, _, rule ) -> ( line, rule ))
+                            |> Expect.equal [ ( 2, "quiz" ), ( 4, "quiz" ) ]
+
+                    Err msg ->
+                        Expect.fail msg
+        , test "a warning in a nested expansion gets the line of the outer call" <|
+            \_ ->
+                case Parser.parse_definition "" "" "<!--\n@inner\none\n\n[[X] two\n@end\n@outer\nx\n\n@inner\n@end\n-->\n# T\n" of
+                    Ok ( definition, _ ) ->
+                        [ "text", "", "@outer", "", "a [( b" ]
+                            |> warnings definition
+                            |> List.map (\( line, _, rule ) -> ( line, rule ))
+                            |> Expect.equal [ ( 2, "quiz" ), ( 4, "quiz" ) ]
+
+                    Err msg ->
+                        Expect.fail msg
         ]
 
 

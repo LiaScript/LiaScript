@@ -94,6 +94,7 @@ expansion leaves the input unchanged (e.g. `@a` defined as `@a`).
 macros : Parser Context ()
 macros =
     choice [ uid_macro, simple_macro, reference_macro ]
+        |> checkParams
         |> withSource
         |> andThen (inject False)
         |> or macro_listing
@@ -162,6 +163,44 @@ simple_macro =
     start
         |> andMap known
         |> andMap parameter_list
+        -- the parameter list was not closed
+        |> ignore (peek (startsWith "(") (Context.warnIf (always True) "macro-paren" (succeed ())) (succeed ()))
+
+
+{-| For the checker: a call with more parameters than its macro uses (`@0`,
+`@1`, ...), mostly a `,` or `)` within a parameter that is not in backticks,
+or with an unclosed `(` within a parameter. Fewer parameters are not noted,
+templates use a remaining `@0` as optional parameter. Calls within a macro
+expansion are internals of a template and not checked.
+-}
+checkParams : Parser Context Call -> Parser Context Call
+checkParams =
+    let
+        used state call =
+            get (Tuple.second (mode call.name)) state.defines
+                |> Maybe.map
+                    (Regex.find parameterRef
+                        >> List.filterMap (.submatches >> List.drop 1 >> List.head >> Maybe.andThen identity >> Maybe.andThen String.toInt)
+                        >> List.maximum
+                        >> Maybe.map ((+) 1)
+                        >> Maybe.withDefault 0
+                    )
+
+        unbalanced param =
+            List.length (String.indexes "(" param) > List.length (String.indexes ")" param)
+    in
+    \p ->
+        primitive
+            (\state stream ->
+                if stream.position < state.check.expansion.end then
+                    app p state stream
+
+                else
+                    p
+                        |> Context.warnIf (\call -> Maybe.map ((>) (List.length call.params)) (used state call) == Just True) "macro-params"
+                        |> Context.warnIf (.params >> List.any unbalanced) "macro-paren"
+                        |> (\checked -> app checked state stream)
+            )
 
 
 {-| `@[name](url)` or `@[name(p0, ...)](url "title")`, the url becomes the
@@ -213,6 +252,8 @@ macro_listing =
             (start
                 |> andMap known
                 |> andMap parameter_list
+                -- without the code block, that is mostly read with `@input`
+                |> checkParams
                 |> ignore (regex "[\t ]*\n")
             )
         |> andThen
@@ -291,10 +332,9 @@ inject ignoreIndentation ( source, call ) =
                                     |> unguard
                                     |> escapeIf call.escape
                         in
-                        expansion
-                            |> present
-                            |> prepend
-                            |> ignore (putState (Context.countMacro (String.length expansion) newState))
+                        -- the state first, `prependExpansion` adds its bookkeeping for the checker
+                        putState (Context.countMacro (String.length expansion) newState)
+                            |> ignore (prependExpansion (present expansion))
 
                     else
                         -- the call does not fit into the budget, it stays as
@@ -351,6 +391,48 @@ prepend code =
                     code ++ stream.input
             in
             ( state
+            , { stream | input = input, data = String.left stream.position stream.data ++ input }
+            , Ok ()
+            )
+        )
+
+
+{-| `prepend` for an expansion, with the bookkeeping for the checker: the
+lines of the expansion are not counted (`line_offset`) and the range of the
+expansion is kept, warnings within get the line of the call (see
+`Context.warnWith`). A nested expansion only grows the outer range.
+-}
+prependExpansion : String -> Parser Context ()
+prependExpansion code =
+    primitive
+        (\state stream ->
+            let
+                input =
+                    code ++ stream.input
+
+                check =
+                    state.check
+
+                expansion =
+                    if stream.position < check.expansion.end then
+                        { start = check.expansion.start
+                        , end = check.expansion.end + String.length code
+                        , line_offset = check.expansion.line_offset
+                        }
+
+                    else
+                        { start = stream.position
+                        , end = stream.position + String.length code
+                        , line_offset = check.line_offset
+                        }
+            in
+            ( { state
+                | check =
+                    { check
+                        | line_offset = check.line_offset - List.length (String.indexes "\n" code)
+                        , expansion = expansion
+                    }
+              }
             , { stream | input = input, data = String.left stream.position stream.data ++ input }
             , Ok ()
             )
