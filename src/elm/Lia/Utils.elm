@@ -5,15 +5,15 @@ module Lia.Utils exposing
     , btnIcon
     , checkFalse
     , checkPersistency
+    , combobox
     , deactivate
+    , dropdownList
     , focus
     , formatDate
     , get
     , icon
-    , labeledOption
     , identicon
-    , combobox
-    , dropdownList
+    , labeledOption
     , modal
     , newTab
     , newTabHint
@@ -39,9 +39,9 @@ import Array exposing (Array)
 import Browser.Dom as Dom
 import Dict exposing (Dict)
 import Html exposing (Attribute, Html)
-import I18n.Translations exposing (Lang, baseCloseDialog, baseNewTab)
 import Html.Attributes as Attr
 import Html.Events as Event
+import I18n.Translations exposing (Lang, baseCloseDialog, baseNewTab)
 import Json.Decode as JD
 import List.Extra
 import Process
@@ -400,6 +400,7 @@ A small, deterministic per-user "avatar" derived only from a string
 `identiconSymbols`. The same id always yields the same result on every
 client, with no coordination needed -- useful to visually tell two users
 with the same display name apart.
+
 -}
 identicon : String -> { color : String, symbol : String }
 identicon id =

@@ -19,12 +19,14 @@ import Combine
         , regex
         , string
         )
+import Dict
 import Error.Message
 import Lia.Definition.Parser
 import Lia.Definition.Types exposing (Definition)
+import Lia.Markdown.Footnote.Model as Footnote
 import Lia.Markdown.Parser as Markdown
 import Lia.Markdown.Types exposing (Block(..), Blocks)
-import Lia.Parser.Context exposing (Context, init, limitMacros)
+import Lia.Parser.Context as Context exposing (Context, init, limitMacros)
 import Lia.Parser.Helper exposing (stringTill)
 import Lia.Parser.Preprocessor as Preprocessor
 import Lia.Section as Section exposing (Section, SubSection(..))
@@ -142,6 +144,31 @@ parse_subsection globals id code =
             formatError ms stream |> Err
 
 
+{-| For the checker: animation steps between 1 and the last one that are not
+used, the user has to click through them without anything happening. The
+warning points to the title (line -1) and lists the steps after the rule name.
+-}
+emptySteps : Context -> List Context.Warning
+emptySteps state =
+    case
+        List.range 1 (List.maximum state.check.steps |> Maybe.withDefault 0)
+            |> List.filter (\i -> not (List.member i state.check.steps))
+    of
+        [] ->
+            []
+
+        empty ->
+            [ { line = -1, column = 0, rule = "effect-gap " ++ String.join ", " (List.map String.fromInt empty) } ]
+
+
+{-| A footnote mark noted as `footnote key` is no problem, if the key is
+defined on the slide.
+-}
+footnoteDefined : Footnote.Model -> String -> Bool
+footnoteDefined footnotes rule =
+    String.startsWith "footnote " rule && Dict.member (String.dropLeft 9 rule) footnotes
+
+
 {-| Store the parsed body and all states of the `Context` in the section.
 -}
 return : Section -> Context -> Blocks -> Result String Section
@@ -158,7 +185,12 @@ return sec state es =
             , gallery_vector = state.gallery_vector
             , effect_model = state.effect_model
             , footnotes = state.footnotes
-            , warnings = List.reverse state.check.warnings
+            , warnings =
+                emptySteps state
+                    ++ (state.check.warnings
+                            |> List.filter (.rule >> footnoteDefined state.footnotes >> not)
+                            |> List.reverse
+                       )
             , formulas = List.reverse state.check.formulas
             , definition =
                 if state.defines_updated then

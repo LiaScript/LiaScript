@@ -15,7 +15,8 @@ import Lia.Utils exposing (btn, modal)
 
 files : Maybe String -> Html Msg
 files error =
-    modal en True
+    modal en
+        True
         (Modal Nothing)
         Nothing
         [ Html.div
@@ -75,7 +76,8 @@ btn_files_import =
 
 directory : Maybe String -> Html Msg
 directory error =
-    modal en True
+    modal en
+        True
         (Modal Nothing)
         Nothing
         [ Html.div

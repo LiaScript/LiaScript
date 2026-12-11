@@ -1,4 +1,4 @@
-module Lia.Definition.Parser exposing (parse)
+module Lia.Definition.Parser exposing (check, parse)
 
 {-| Parser for the definitions in the main comment of a course and in the
 comment at the beginning of a section:
@@ -27,15 +27,19 @@ import Combine
         , choice
         , ignore
         , keep
+        , many
         , many1
         , map
         , maybe
         , modifyState
+        , onsuccess
         , or
         , regex
         , skip
         , string
+        , succeed
         , whitespace
+        , withLine
         )
 import Dict
 import I18n.Quotation exposing (quotation)
@@ -44,7 +48,7 @@ import Lia.Markdown.HTML.Attributes exposing (toURL)
 import Lia.Markdown.Inline.Parser exposing (comment, line)
 import Lia.Markdown.Inline.Types exposing (Inlines)
 import Lia.Markdown.Macro.Parser as Macro
-import Lia.Parser.Context exposing (Context, init, limitMacros)
+import Lia.Parser.Context as Context exposing (Context, init, limitMacros)
 import Lia.Parser.PatReplace exposing (link)
 import Lia.Settings.Types exposing (Mode(..))
 
@@ -63,6 +67,8 @@ parse =
 
 
 {-| The comment with all definitions, `<!--- ... -->` is ignored completely.
+It fails at the first line that is no definition, then `parse` ignores the
+whole comment (see `check`).
 -}
 definition : Parser Context ()
 definition =
@@ -72,6 +78,17 @@ definition =
         |> ignore whitespace
         |> comment
         |> skip
+
+
+{-| For the checker: read the definitions of a header comment, the result is
+the line where they stop, if that is not the end of the comment.
+-}
+check : Parser Context (Maybe Int)
+check =
+    regex "\\s*<!--"
+        |> keep (many (whitespace |> keep defs))
+        |> ignore whitespace
+        |> keep (or (string "-->" |> onsuccess Nothing) (withLine (Just >> succeed)))
 
 
 {-| A single definition or an ignored `@@` / `@@@` block.
@@ -84,6 +101,7 @@ defs =
         , key
             |> map Tuple.pair
             |> andMap value
+            |> Context.warnIf (Tuple.second >> String.trim >> String.isEmpty) "empty-definition"
             |> andThen store
         ]
 

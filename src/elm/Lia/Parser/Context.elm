@@ -1,5 +1,7 @@
 module Lia.Parser.Context exposing
-    ( Context
+    ( Check
+    , Context
+    , Warning
     , addAbort
     , checkAbort
     , checkBracket

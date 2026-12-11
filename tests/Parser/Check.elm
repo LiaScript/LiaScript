@@ -6,6 +6,7 @@ Lines start at 0 with the first line of the section body.
 
 import Combine
 import Expect
+import Lia.Definition.Parser as Definition
 import Lia.Definition.Types exposing (Definition, default)
 import Lia.Parser.Context as Context exposing (Context)
 import Lia.Parser.Parser as Parser
@@ -328,6 +329,73 @@ suite =
 
                     Err msg ->
                         Expect.fail msg
+        , test "a narrator comment needs its text in the next line" <|
+            \_ ->
+                [ "--{{0}}--"
+                , ""
+                , "text"
+                , ""
+                , "--{{1}}--"
+                , "text"
+                , ""
+                , "--{{2}}--"
+                , ""
+                , "{{2}}"
+                , "shown"
+                ]
+                    |> warnings (default "" "")
+                    |> List.filter (\( _, _, rule ) -> rule == "comment-gap")
+                    |> Expect.equal [ ( 0, 9, "comment-gap" ), ( 7, 0, "comment-gap" ) ]
+        , test "animation steps without gaps" <|
+            \_ ->
+                [ "{{0}}"
+                , "a"
+                , ""
+                , "--{{1}}--"
+                , "b"
+                , ""
+                , "{{2-3}} c and {4}{d}"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal []
+        , test "animation steps that are not used" <|
+            \_ ->
+                [ "--{{5}}--"
+                , "a"
+                , ""
+                , "{{5}}"
+                , "b"
+                , ""
+                , "{{7}}"
+                , "c"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( -1, 0, "effect-gap 1, 2, 3, 4, 6" ) ]
+        , test "footnotes without a definition on the slide" <|
+            \_ ->
+                [ "Text[^1] and [^2] and [^3](inline)"
+                , ""
+                , "[^1]: defined"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( 0, 13, "footnote 2" ) ]
+        , test "definitions without a value" <|
+            \_ ->
+                [ "<!--"
+                , "import:"
+                , "@empty:"
+                , "@full: content"
+                , "-->"
+                , "text"
+                ]
+                    |> warnings (default "" "")
+                    |> Expect.equal [ ( 1, 0, "empty-definition" ), ( 2, 0, "empty-definition" ) ]
+        , test "the line where a header stops being a header" <|
+            \_ ->
+                "<!--\nauthor: X\n\n@one: a\nno definition\n-->\n# T\n"
+                    |> Combine.runParser Definition.check (Context.init Nothing Nothing (default "" ""))
+                    |> Result.map (\( _, _, line ) -> line)
+                    |> Expect.equal (Ok (Just 4))
         ]
 
 

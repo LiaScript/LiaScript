@@ -59,7 +59,7 @@ import Lia.Markdown.Inline.Multimedia exposing (providerOf)
 import Lia.Markdown.Inline.Types exposing (Inline(..), Inlines, Reference(..))
 import Lia.Markdown.Macro.Parser exposing (macro)
 import Lia.Markdown.Types as Markdown
-import Lia.Parser.Context exposing (Context)
+import Lia.Parser.Context as Context exposing (Context)
 import Lia.Parser.Helper exposing (newlines, peek, spaces1, startsWith)
 import Lia.Parser.Indentation as Indent
 import Regex
@@ -234,10 +234,18 @@ effect_number =
                                 else
                                     s.effect_model
                             , effect_number = n :: s.effect_number
+                            , check = addStep n s.check
                         }
                     )
                     |> keep (succeed n)
             )
+
+
+{-| For the checker: every begin and end of an effect counts as a used step.
+-}
+addStep : Int -> Context.Check -> Context.Check
+addStep n check =
+    { check | steps = n :: check.steps }
 
 
 {-| Up to four modifiers in any order: a begin `1`, an end `-3`, a playback
@@ -268,7 +276,7 @@ modifier e =
             (choice
                 [ regex "-[\t ]*"
                     |> keep int
-                    |> map (\i -> { e | end = Just i })
+                    |> andThen (\i -> modifyState (\s -> { s | check = addStep i s.check }) |> keep (succeed { e | end = Just i }))
                 , effect_number
                     |> map (\i -> { e | begin = i })
                 , string "|>"
@@ -302,7 +310,7 @@ comment : Parser Context Inlines -> Parser Context ( Int, Int )
 comment paragraph =
     regex "[\t ]*--{{"
         |> keep commentHead
-        |> ignore (maybe (newlines |> ignore Indent.check))
+        |> ignore (maybe (newlines |> Context.warnIf (\n -> String.length n > 1) "comment-gap" |> ignore Indent.check))
         |> andMap paragraph
         |> andThen (add_comment True)
         |> ignore reset_effect_number

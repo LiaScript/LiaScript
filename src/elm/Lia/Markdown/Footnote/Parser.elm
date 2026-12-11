@@ -23,7 +23,7 @@ import Dict
 import Lia.Markdown.HTML.Attributes exposing (Parameters)
 import Lia.Markdown.Inline.Types exposing (Inline(..), Inlines)
 import Lia.Markdown.Types as Markdown
-import Lia.Parser.Context exposing (Context)
+import Lia.Parser.Context as Context exposing (Context)
 import Lia.Parser.Helper exposing (stringTill)
 import Lia.Parser.Indentation as Indent
 
@@ -44,6 +44,16 @@ inline parser =
                     |> map (\str state -> parser state str)
                     |> andMap (withState succeed)
                 )
+            )
+        -- dropped again by `Parser.return`, if the key is defined on the slide
+        |> Context.warnWith
+            (\( key, text ) ->
+                case text of
+                    Nothing ->
+                        Just ("footnote " ++ key)
+
+                    Just _ ->
+                        Nothing
             )
         |> andThen store
 

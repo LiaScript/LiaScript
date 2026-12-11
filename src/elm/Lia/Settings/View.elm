@@ -1132,7 +1132,7 @@ menuShare url sync lang tabbable settings =
                 , tabbable = tabbable
                 , msg = Just (Toggle Sync)
                 }
-                (grouping [Attr.style "width" "100%"])
+                (grouping [ Attr.style "width" "100%" ])
                 [ Sync.title sync ]
 
         else

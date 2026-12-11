@@ -63,6 +63,7 @@ search lang active results model =
                 [ Attr.class "lia-btn__icon icon icon-close" ]
                 []
             ]
+
     -- the status region exists also without a search, otherwise the first
     -- result is not announced
     , Html.span [ A11y_Role.status, Attr.class "hidden-visually" ]

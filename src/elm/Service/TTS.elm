@@ -123,9 +123,23 @@ decode e =
                                 (JD.field "total" JD.float)
 
                         result =
-                            JD.decodeValue (JD.string |> JD.andThen (\s -> JD.decodeString progressDecoder s |> Result.mapError JD.errorToString |> (\r -> case r of
-                                Ok v -> JD.succeed v
-                                Err err -> JD.fail err))) e.message.param
+                            JD.decodeValue
+                                (JD.string
+                                    |> JD.andThen
+                                        (\s ->
+                                            JD.decodeString progressDecoder s
+                                                |> Result.mapError JD.errorToString
+                                                |> (\r ->
+                                                        case r of
+                                                            Ok v ->
+                                                                JD.succeed v
+
+                                                            Err err ->
+                                                                JD.fail err
+                                                   )
+                                        )
+                                )
+                                e.message.param
                     in
                     case result of
                         Ok ( current, total ) ->
