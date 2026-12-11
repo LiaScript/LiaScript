@@ -158,6 +158,8 @@ return sec state es =
             , gallery_vector = state.gallery_vector
             , effect_model = state.effect_model
             , footnotes = state.footnotes
+            , warnings = List.reverse state.check.warnings
+            , formulas = List.reverse state.check.formulas
             , definition =
                 if state.defines_updated then
                     Just state.defines

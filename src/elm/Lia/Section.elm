@@ -87,6 +87,8 @@ type alias Section =
     , footnote2show : Maybe String
     , persistent : Maybe Bool
     , seed : Int
+    , warnings : List { line : Int, column : Int, rule : String }
+    , formulas : List { display : Bool, code : String }
     }
 
 
@@ -168,6 +170,8 @@ init seed id base =
     , footnote2show = Nothing
     , persistent = Nothing
     , seed = seed + (10 * id)
+    , warnings = []
+    , formulas = []
     }
 
 

@@ -18,6 +18,8 @@ module Lia.Parser.Context exposing
     , remember
     , searchIndex
     , tooDeep
+    , warnIf
+    , warnWith
     )
 
 {-| This module defines everything that is necessary to deal with the state of
@@ -30,6 +32,8 @@ import Combine
     exposing
         ( Parser
         , app
+        , currentColumn
+        , currentLine
         , ignore
         , keep
         , modifyState
@@ -110,8 +114,39 @@ type alias Context =
     , footnotes : Footnote.Model
     , defines_updated : Bool
     , search_index : String -> String
+    , check : Check
     , seed : Int
     }
+
+
+{-| Everything the syntax checker (`check` in `Worker.elm`) collects, in one
+field, since every field of `Context` costs parsing time:
+
+  - `warnings`: syntax problems, see `warnIf`
+  - `line_offset`: corrects the parser line after macro expansions, which add
+    lines that are not in the source file
+  - `expansion`: the range of the current macro expansion in the parsed text
+    and the `line_offset` at its start, see `Macro.prependExpansion`
+  - `steps`: all animation steps used in the section
+  - `formulas`: all formulas of the section, the checker validates them with
+    KaTeX
+
+-}
+type alias Check =
+    { warnings : List Warning
+    , line_offset : Int
+    , expansion : { start : Int, end : Int, line_offset : Int }
+    , steps : List Int
+    , formulas : List { display : Bool, code : String }
+    }
+
+
+{-| A syntax problem: the line counts from 0 with the first line of the
+section body, the column from 0, details for the message may follow the rule
+name after a space (`"effect-gap 1, 2"`).
+-}
+type alias Warning =
+    { line : Int, column : Int, rule : String }
 
 
 {-| The nesting of inline elements and where they failed before:
@@ -180,8 +215,72 @@ init seed search_index global =
     , footnotes = Footnote.init
     , defines_updated = False
     , search_index = Maybe.withDefault identity search_index
+    , check =
+        { warnings = []
+        , line_offset = 0
+        , expansion = { start = 0, end = 0, line_offset = 0 }
+        , steps = []
+        , formulas = []
+        }
     , seed = seed |> Maybe.withDefault 0
     }
+
+
+{-| Run `p` and note a syntax problem at its start for the checker (see
+`Worker.elm`), if `check` is true for the result. A parser that fails later
+drops the warning again with its state. Within a macro expansion the line of
+the macro call is taken.
+-}
+warnIf : (a -> Bool) -> String -> Parser Context a -> Parser Context a
+warnIf check rule =
+    warnWith
+        (\a ->
+            if check a then
+                Just rule
+
+            else
+                Nothing
+        )
+
+
+{-| Like `warnIf`, but the rule is taken from the result, details for the
+message can follow the rule name after a space.
+-}
+warnWith : (a -> Maybe String) -> Parser Context a -> Parser Context a
+warnWith toRule p =
+    -- the location is only computed for a warning, it scans all text before
+    primitive
+        (\state stream ->
+            case app p state stream of
+                ( newState, newStream, Ok a ) ->
+                    case toRule a of
+                        Just rule ->
+                            let
+                                check =
+                                    newState.check
+
+                                warning =
+                                    { line =
+                                        if stream.position < state.check.expansion.end then
+                                            state.check.expansion.line_offset + currentLine { stream | position = state.check.expansion.start }
+
+                                        else
+                                            state.check.line_offset + currentLine stream
+                                    , column = currentColumn stream
+                                    , rule = rule
+                                    }
+                            in
+                            ( { newState | check = { check | warnings = warning :: check.warnings } }
+                            , newStream
+                            , Ok a
+                            )
+
+                        Nothing ->
+                            ( newState, newStream, Ok a )
+
+                result ->
+                    result
+        )
 
 
 {-| Put the search\_index from the context into the parser-pipeline.
