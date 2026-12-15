@@ -237,6 +237,21 @@ export class LiaScript {
     // press-hold mode: a quick swipe over a draggable element must scroll,
     // only a long press starts a drag & drop (see LiaScript/LiaScript#315)
     enableDragDropTouch(elem, document, { isPressHoldMode: true })
+    // Chrome on Android tablets starts its own drag on long press and cancels
+    // the touch, which aborts the polyfill's drag: on touch only the polyfill drags
+    let touching = false
+    const track = (e: TouchEvent) => (touching = e.touches.length > 0)
+    const opt = { capture: true, passive: true }
+    elem.addEventListener('touchstart', track, opt)
+    elem.addEventListener('touchend', track, opt)
+    elem.addEventListener('touchcancel', track, opt)
+    elem.addEventListener(
+      'dragstart',
+      e => {
+        if (e.isTrusted && touching) e.preventDefault()
+      },
+      true
+    )
     Translate.init(elmSend)
     Sync.init(elmSend, Database)
     Zip.init(elmSend)
