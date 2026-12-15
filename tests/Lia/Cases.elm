@@ -78,6 +78,20 @@ suite =
                     Definition.add_macros def def
                         |> (\d -> ( d.resources, d.attributes ))
                         |> Expect.equal ( def.resources, def.attributes )
+            , test "tocDepth of the header does not change the setting of the user" <|
+                \_ ->
+                    let
+                        user =
+                            (course "# A\n").settings
+
+                        depth value =
+                            Definition.default "" ""
+                                |> (\d -> { d | macro = Dict.fromList [ ( "tocDepth", value ) ] })
+                                |> (\d -> Lia.Script.applyDefinitionSettings "" d { user | tocDepth = 5, courseTocDepth = Just 1 })
+                                |> (\s -> ( s.tocDepth, s.courseTocDepth ))
+                    in
+                    List.map depth [ "3", "0", "9", "abc" ]
+                        |> Expect.equal [ ( 5, Just 3 ), ( 5, Just 1 ), ( 5, Just 6 ), ( 5, Nothing ) ]
             , test "Section.sync shares submitted surveys with the own peer id" <|
                 \_ ->
                     case parse "[(1)] eins\n[(2)] zwei\n" of

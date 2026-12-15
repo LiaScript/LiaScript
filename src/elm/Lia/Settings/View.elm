@@ -38,6 +38,7 @@ import Lia.Settings.Types
         , Mode(..)
         , Settings
         , TTS
+        , currentTocDepth
         , fromGroup
         , submenuID
         , toGroup
@@ -112,7 +113,7 @@ viewSettings lang tabbable width settings =
     , divider
     , viewEditorTheme grouping lang tabbable settings.editor
     , divider
-    , viewTocDepth grouping lang tabbable settings.tocDepth
+    , viewTocDepth grouping lang tabbable (currentTocDepth settings)
     , divider
     , viewSizing grouping lang tabbable settings.font_size
     , divider
@@ -856,7 +857,7 @@ viewTocDepth grouping lang tabbable depth =
                 (grouping
                     [ Attr.class "lia-select"
                     , Attr.style "width" "auto"
-                    , onInput ChangeTocDepth
+                    , onInput (String.toInt >> ChangeTocDepth)
                     , A11y_Key.tabbable tabbable
                     ]
                 )
