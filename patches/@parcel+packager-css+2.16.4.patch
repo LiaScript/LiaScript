@@ -1,0 +1,13 @@
+diff --git a/node_modules/@parcel/packager-css/lib/CSSPackager.js b/node_modules/@parcel/packager-css/lib/CSSPackager.js
+index 5f176e8..eeb19b5 100644
+--- a/node_modules/@parcel/packager-css/lib/CSSPackager.js
++++ b/node_modules/@parcel/packager-css/lib/CSSPackager.js
+@@ -154,6 +154,8 @@ var _default = exports.default = new (_plugin().Packager)({
+     let res = await (0, _lightningcss().bundleAsync)({
+       filename: (0, _nullthrows().default)(entry),
+       sourceMap: !!bundle.env.sourceMap,
++      targets: (0, _lightningcss().browserslistToTargets)(require("browserslist")(bundle.env.engines.browsers)),
++      exclude: _lightningcss().Features.LogicalProperties,
+       resolver: {
+         resolve(specifier) {
+           return specifier;

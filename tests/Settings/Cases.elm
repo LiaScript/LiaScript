@@ -133,6 +133,41 @@ suite =
                     in
                     ( ( r.value.mode, r.value.theme ), List.map (\e -> e.service ++ "/" ++ e.message.cmd) r.events )
                         |> Expect.equal ( ( Textbook, "blue" ), [ "tts/preferBrowserTTS" ] )
+            , test "the tocDepth of the course is not stored, a new one of the user replaces it" <|
+                \_ ->
+                    let
+                        course =
+                            { base | tocDepth = 2, courseTocDepth = Just 4 }
+
+                        depth settings =
+                            ( Types.currentTocDepth settings, Json.toModel base (Json.fromModel settings) |> Result.map Types.currentTocDepth )
+
+                        after msg =
+                            Update.update Nothing msg course |> (\r -> ( depth r.value, List.map (\e -> e.service ++ "/" ++ e.message.cmd) r.events ))
+
+                        handle cmd param =
+                            Handle (Event.init "settings" { cmd = cmd, param = param })
+                    in
+                    [ after (Toggle Light)
+                    , after (handle "init" (Json.fromModel course))
+                    , after (ChangeTocDepth (Just 3))
+                    , after (handle "tocDepth" (JE.int 2))
+                    , after (handle "tocDepth" (JE.int 9))
+                    , after (ChangeTocDepth Nothing)
+                    ]
+                        |> Expect.equal
+                            [ ( ( 4, Ok 2 ), [ "db/settings" ] )
+                            , ( ( 4, Ok 2 ), [ "tts/preferBrowserTTS" ] )
+                            , ( ( 3, Ok 3 ), [ "db/settings" ] )
+                            , ( ( 2, Ok 2 ), [ "db/settings" ] )
+                            , ( ( 6, Ok 6 ), [ "db/settings" ] )
+                            , ( ( 4, Ok 2 ), [] )
+                            ]
+            , test "a stored tocDepth is limited to the options of the menu" <|
+                \_ ->
+                    [ 0, 9 ]
+                        |> List.map (\depth -> Json.toModel base (Json.fromModel { base | tocDepth = depth }) |> Result.map .tocDepth)
+                        |> Expect.equal [ Ok 1, Ok 6 ]
             , test "other events store the settings" <|
                 \_ ->
                     run Nothing (Handle (Event.init "other" { cmd = "x", param = JE.null })) base

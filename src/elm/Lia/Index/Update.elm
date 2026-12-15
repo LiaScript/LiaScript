@@ -164,29 +164,25 @@ reveal depth current sections model =
         list =
             Array.toList sections
 
-        top =
-            list |> List.map .indentation |> List.minimum |> Maybe.withDefault 1
-
-        collapsible nodes =
+        collapsible level =
             List.concatMap
                 (\(Node section children) ->
                     if List.isEmpty children then
                         []
 
-                    else if section.indentation >= top + depth - 1 then
-                        section.id :: collapsible children
+                    else if level >= depth then
+                        section.id :: collapsible (level + 1) children
 
                     else
-                        collapsible children
+                        collapsible (level + 1) children
                 )
-                nodes
 
         collapsed =
             if model.defaults then
                 model.collapsed
 
             else
-                list |> nest |> collapsible |> Set.fromList
+                list |> nest |> collapsible 1 |> Set.fromList
 
         -- the preceding sections with a smaller indentation each
         ancestors =

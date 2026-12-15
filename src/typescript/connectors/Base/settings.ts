@@ -112,7 +112,6 @@ export const Settings = {
       | 'tooltip'
       | 'preferBrowserTTS'
       | 'hideVideoComments'
-      | 'tocDepth'
       | 'audio'
       | 'dir',
     value: any
@@ -211,7 +210,19 @@ export const Settings = {
   },
   set tocDepth(value: number) {
     // Elm decodes an int, anything else would discard all stored settings
-    this.setter('tocDepth', parseInt(value as any) || 2)
+    const depth = Math.min(6, Math.max(1, parseInt(value as any) || 2))
+    this.data.tocDepth = depth
+
+    // not via setter: also an unchanged value has to replace the one of the
+    // course header, Elm stores it
+    if (window.LIA.send) {
+      window.LIA.send({
+        reply: true,
+        track: [[this.PORT, -1]],
+        service: this.PORT,
+        message: { cmd: 'tocDepth', param: depth },
+      })
+    }
   },
 
   set audio(value: { rate: number; pitch: number }) {

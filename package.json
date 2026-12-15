@@ -1,6 +1,6 @@
 {
   "name": "liascript",
-  "version": "2.7.0",
+  "version": "2.7.1",
   "author": "André Dietrich",
   "license": "BSD-3-Clause",
   "description": "An extended Markdown interpreter for the creation of interactive online courses.",
@@ -81,10 +81,10 @@
     "@parcel/transformer-sass": "^2.8.3",
     "@parcel/transformer-webmanifest": "^2.8.3",
     "@types/katex": "^0.16.8",
-    "@webcomponents/webcomponentsjs": "^2.8.0",
+    "@webcomponents/webcomponentsjs": "^2.8.1",
     "abortcontroller-polyfill": "^1.7.8",
     "ace-builds": "^1.45.2",
-    "caniuse-lite": "^1.0.30001820",
+    "caniuse-lite": "^1.0.30001833",
     "capacitor-resources": "^2.0.5",
     "dexie": "^4.2.1",
     "easy-speech": "^2.4.0",
@@ -107,11 +107,11 @@
     "patch-package": "^8.0.1",
     "path-browserify": "^1.0.1",
     "pdfast": "^0.2.0",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.3",
     "process": "^0.11.10",
     "resize-observer-polyfill": "^1.5.1",
-    "sass": "^1.99.0",
-    "speech-rule-engine": "^5.0.0-rc.4",
+    "sass": "^1.109.0",
+    "speech-rule-engine": "^5.0.0-rc.5",
     "typescript": "^5.9.3",
     "uint8-to-base64": "^0.2.1",
     "util": "^0.12.5",
@@ -145,11 +145,12 @@
   },
   "overrides": {
     "node-elm-compiler": {
-      "cross-spawn": "6.0.6"
+      "cross-spawn": "6.0.10"
     },
     "external-editor": {
       "tmp": "^0.2.7"
     },
+    "glob@11": "^15.0.3",
     "echarts-wordcloud": {
       "echarts": "$echarts"
     }

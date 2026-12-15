@@ -96,7 +96,7 @@ toModel model =
             |> JDP.optional "decals" JD.bool False
             |> JDP.optional "preferBrowserTTS" JD.bool True
             |> JDP.optional "hideVideoComments" JD.bool False
-            |> JDP.optional "tocDepth" JD.int 2
+            |> JDP.optional "tocDepth" (JD.map (clamp 1 6) JD.int) 2
             |> JDP.optional "audio"
                 (JD.succeed
                     (\pitch rate -> { pitch = pitch, rate = rate })

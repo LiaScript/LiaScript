@@ -270,10 +270,11 @@ revealAt value =
 maybeJS : Parser Context (Maybe Int)
 maybeJS =
     macro
-        |> ignore (maybe Indent.check)
         |> keep
             (maybe
-                (spaces
+                -- the indentation is only consumed with the script, otherwise the next block in a list has none
+                (maybe Indent.check
+                    |> ignore spaces
                     |> keep
                         (eScript
                             [ ( "input", "hidden" )
