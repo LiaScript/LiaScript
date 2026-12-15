@@ -130,6 +130,21 @@ nested_Suite =
                                 ]
                     ]
                     ()
+        , test "a task list inside a list item keeps the following blocks in that item" <|
+            \_ ->
+                parseWithState "1. a\n\n   - [ ] x\n   - y\n\n   P\n"
+                    |> Tuple.first
+                    |> Expect.equal
+                        [ OrderedList []
+                            [ ( "1"
+                              , [ paragraph "a"
+                                , Task [] { items = [ [ paragraph "x" ] ], id = 0 }
+                                , BulletList [] [ [ paragraph "y" ] ]
+                                , paragraph "P"
+                                ]
+                              )
+                            ]
+                        ]
         ]
 
 

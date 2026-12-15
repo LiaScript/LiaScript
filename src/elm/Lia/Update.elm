@@ -21,7 +21,7 @@ import Lia.Markdown.Update as Markdown
 import Lia.Model exposing (Model, loadResource)
 import Lia.Parser.Parser exposing (parse_section)
 import Lia.Section exposing (Section)
-import Lia.Settings.Types exposing (Mode(..), PlaybackState(..), Settings)
+import Lia.Settings.Types exposing (Mode(..), PlaybackState(..), Settings, currentTocDepth)
 import Lia.Settings.Update as Settings
 import Lia.Sync.Update as Sync
 import Lia.Utils exposing (checkPersistency)
@@ -145,7 +145,7 @@ update session msg model =
                             , settings = { settings | playback = Idle }
 
                             -- the table of contents shows the branch of the section
-                            , index_model = Index.reveal settings.tocDepth idx model.sections model.index_model
+                            , index_model = Index.reveal (currentTocDepth settings) idx model.sections model.index_model
                         }
                 in
                 if idx == model.section_active || force then
@@ -324,11 +324,11 @@ update session msg model =
                             | settings = settings
                             , index_model =
                                 -- a new depth collapses the table of contents again
-                                if settings.tocDepth == model.settings.tocDepth then
+                                if currentTocDepth settings == currentTocDepth model.settings then
                                     model.index_model
 
                                 else
-                                    Index.reveal settings.tocDepth model.section_active model.sections { index_model | defaults = False }
+                                    Index.reveal (currentTocDepth settings) model.section_active model.sections { index_model | defaults = False }
                         }
                     )
                     UpdateSettings

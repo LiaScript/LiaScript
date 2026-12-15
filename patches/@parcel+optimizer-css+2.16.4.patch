@@ -1,0 +1,22 @@
+diff --git a/node_modules/@parcel/optimizer-css/lib/CSSOptimizer.js b/node_modules/@parcel/optimizer-css/lib/CSSOptimizer.js
+index 53fb335..1566e72 100644
+--- a/node_modules/@parcel/optimizer-css/lib/CSSOptimizer.js
++++ b/node_modules/@parcel/optimizer-css/lib/CSSOptimizer.js
+@@ -176,7 +176,8 @@ Parcel\'s default CSS minifer changed from cssnano to lightningcss, but a "cssna
+         let result = (0, _lightningcss().transformStyleAttribute)({
+           code,
+           minify: true,
+-          targets
++          targets,
++          exclude: _lightningcss().Features.LogicalProperties
+         });
+         return {
+           contents: Buffer.from(result.code)
+@@ -194,6 +195,7 @@ Parcel\'s default CSS minifer changed from cssnano to lightningcss, but a "cssna
+       minify: true,
+       sourceMap: !!bundle.env.sourceMap,
+       targets,
++      exclude: _lightningcss().Features.LogicalProperties,
+       unusedSymbols
+     });
+     let map;

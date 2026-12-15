@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.7.1] - 15/12/2026
+
+- fix: parser – a task list, quiz or survey within a list or quote no longer ends it, the next item stays in the list
+- fix: `tocDepth` of a course header applies only to that course and no longer changes the setting of the user, skipped heading levels no longer count, values are limited to 1–6
+- fix: xAPI – without a course id the page address without query and hash is used, answers are restored after a reload again
+- fix: build – the app loads again on browsers with ES modules but without ES2020 (e.g. Chrome 73 on PocketBook e-readers), including the CSS fallbacks for slide height and logical properties; the main CSS shrinks from 287 kB to 110 kB
+- fix: build – the legacy build runs again on Firefox 48 / KaiOS (Parcel 2.16)
+- fix: touch – drag & drop on Android tablets in Chrome is no longer canceled by the native long-press drag
+- chore: Dependabot alerts for terser, cross-spawn and minimatch resolved, dependency updates
+
+
 ## [2.7.0] - 17/11/2026
 
 - feat: setting `tocDepth` – the number of levels of the table of contents that are expanded by default (2 as before) can be set in the settings menu, via `LIA.settings.tocDepth` or in the course header with `tocDepth: 3`
