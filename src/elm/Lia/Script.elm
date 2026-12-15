@@ -294,10 +294,10 @@ applyDefinitionSettings readme definition settings =
         | light = Maybe.withDefault settings.light definition.lightMode
         , mode = Maybe.withDefault settings.mode definition.mode
         , customTheme = Dict.get "custom" definition.macro
-        , tocDepth =
+        , courseTocDepth =
             Dict.get "tocDepth" definition.macro
                 |> Maybe.andThen (String.trim >> String.toInt)
-                |> Maybe.withDefault settings.tocDepth
+                |> Maybe.map (clamp 1 6)
         , translateWithGoogle = unlessDisabled "translateWithGoogle" settings.translateWithGoogle
         , hasShareApi = unlessDisabled "sharing" settings.hasShareApi
         , sync = unlessDisabled "classroom" settings.sync
