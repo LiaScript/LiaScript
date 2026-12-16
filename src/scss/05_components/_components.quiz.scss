@@ -11,6 +11,7 @@
 
   // feedback and hints answer the controls, closer like the hints among themselves
   > [role='status']:not(:empty),
+  > .lia-quiz__feedback, // surveys, without live region wrapper
   > .lia-quiz__hints {
     margin-block-start: 1rem;
   }
@@ -86,6 +87,7 @@
   &__sync,
   &__hints,
   &__solution,
+  > .lia-quiz__feedback,
   > [role='status'] {
     grid-column: 1 / -1;
     flex-basis: 100%; // own line in the flex-wrapped matrix quiz
