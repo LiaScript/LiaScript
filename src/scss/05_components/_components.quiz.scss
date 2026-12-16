@@ -3,6 +3,42 @@
 .lia-quiz {
   margin-block-end: 2rem;
 
+  // the same distance between the parts of every quiz type (answers, controls,
+  // solution), the empty live regions of feedback and hints take none
+  > * + :not(:empty) {
+    margin-block-start: 2rem;
+  }
+
+  // feedback and hints answer the controls, closer like the hints among themselves
+  > [role='status']:not(:empty),
+  > .lia-quiz__hints {
+    margin-block-start: 1rem;
+  }
+
+  // gap texts and generic quizzes: their answers are the block above and the
+  // drops below it are empty once placed, hidden the margin of the controls
+  // collapses with the one of that block, 2rem whatever block it is
+  &__answers:empty,
+  &__drops:empty {
+    display: none;
+  }
+
+  &__drops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+
+  // trailing margins would add to that distance, grid and flex do not collapse them
+  > *,
+  &__answers > :last-child,
+  &__answers > .lia-label:last-child > div > :last-child,
+  &__hints > li:last-child > :last-child,
+  &__solution > :last-child {
+    margin-block-end: 0;
+  }
+
   /* quiz elements */
 
   &__answers {
@@ -10,8 +46,9 @@
     flex-direction: column;
     position: relative;
 
-    > *:not(:last-child) {
-      margin-block-end: 1rem;
+    // not before the absolutely positioned status icon of a text quiz
+    > * + :not(.icon) {
+      margin-block-start: 1rem;
     }
   }
 
@@ -48,7 +85,8 @@
 
   &__sync,
   &__hints,
-  &__solution {
+  &__solution,
+  > [role='status'] {
     grid-column: 1 / -1;
     flex-basis: 100%; // own line in the flex-wrapped matrix quiz
   }
@@ -62,19 +100,15 @@
 
   &-text {
     display: grid;
-    grid-gap: 2rem;
+    column-gap: 2rem;
     grid-template-columns: 1fr;
 
     @include tools.breakpoint('md') {
       grid-template-columns: 1fr auto;
-    }
-  }
 
-  &-single-choice,
-  &-multiple-choice,
-  &-select {
-    > *:not(:last-child) {
-      margin-block-end: 2rem;
+      > .lia-quiz__control {
+        margin-block-start: 0;
+      }
     }
   }
 
@@ -92,13 +126,8 @@
       margin-inline-end: 1rem;
     }
 
-    > .lia-quiz__hints {
-      margin-top: 2rem;
-    }
-
     > .lia-quiz__solution {
       width: 100%;
-      margin-top: 2rem;
     }
   }
 

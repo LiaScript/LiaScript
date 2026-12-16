@@ -520,7 +520,7 @@ viewDrop config randomize options id submitted ( highlight, active, value ) =
                 , Attr.style "flex-wrap" "wrap"
                 , Attr.style "gap" "0.5rem"
                 , Attr.style "align-items" "flex-start"
-                , Attr.style "margin" "1rem 0px"
+                , Attr.style "margin-top" "1rem"
                 ]
         ]
 

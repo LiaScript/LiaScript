@@ -4,13 +4,15 @@
 
 .lia-quote {
   background-color: rgba(var(--color-highlight), 0.15);
+  margin-block-end: 2rem; // like code, tables and figures, not 1rem like text
   padding: 2.4rem;
 
   &[cite] {
     padding: 2.4rem 4.8rem;
   }
 
-  > *:last-child {
+  > *:last-child,
+  > *:last-child > li:last-child > *:last-child {
     margin-block-end: 0;
   }
 
