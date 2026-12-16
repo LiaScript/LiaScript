@@ -24,7 +24,9 @@
     display: none;
   }
 
+  // the cards that are not placed yet
   &__drops {
+    margin-block-start: 1rem;
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;

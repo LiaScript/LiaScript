@@ -183,10 +183,7 @@ viewQuiz config ( width, id ) attr =
             viewSelect config id open selected (toAttribute attr) highlight
 
         Just (Drop _ _ [ i ]) ->
-            Html.span
-                (highlight (toAttribute attr)
-                    ++ dropStyle ("3px dotted " ++ borderColor partiallyCorrect) "5px"
-                )
+            Html.span (Attr.class "lia-drop" :: highlight (toAttribute attr))
                 [ config.input.options
                     |> Array.get id
                     |> Maybe.andThen (List.Extra.getAt i)
@@ -195,7 +192,7 @@ viewQuiz config ( width, id ) attr =
                 ]
 
         Just (Drop highlighted active state) ->
-            viewDropTarget config id highlighted active state partiallyCorrect (highlight [] ++ toAttribute attr)
+            viewDropTarget config id highlighted active state (highlight [] ++ toAttribute attr)
 
         _ ->
             Html.text "todo"
@@ -336,8 +333,8 @@ viewOption config listID selected id i option =
 {-| **@private:** A drop target, `state` is `[ input, option ]` of the
 dropped option, which can be dragged away again.
 -}
-viewDropTarget : Config sub -> Int -> Bool -> Bool -> List Int -> Maybe Bool -> List (Attribute (Msg sub)) -> Html (Msg sub)
-viewDropTarget config id highlighted active state partiallyCorrect attr =
+viewDropTarget : Config sub -> Int -> Bool -> Bool -> List Int -> List (Attribute (Msg sub)) -> Html (Msg sub)
+viewDropTarget config id highlighted active state attr =
     let
         option =
             case state of
@@ -351,18 +348,8 @@ viewDropTarget config id highlighted active state partiallyCorrect attr =
     in
     Html.span
         (attr
-            ++ dropStyle
-                ((if highlighted then
-                    "5px"
-
-                  else
-                    "3px"
-                 )
-                    ++ " dotted "
-                    ++ borderColor partiallyCorrect
-                )
-                "4px"
-            ++ [ Attr.style "background-color" "#88888822"
+            ++ [ Attr.class "lia-drop"
+               , Attr.classList [ ( "is-highlighted", highlighted ) ]
                , Attr.attribute "ondragover" (config.input.on "dragenter" id "true")
                , Attr.attribute "ondragleave" ("setTimeout(()=>" ++ config.input.on "dragenter" id "false" ++ ", 100)")
                , Attr.tabindex 0
@@ -380,7 +367,6 @@ viewDropTarget config id highlighted active state partiallyCorrect attr =
             Just inlines ->
                 Html.span
                     [ Attr.draggable "true"
-                    , Attr.style "cursor" "pointer"
                     , Attr.attribute "ondragend"
                         (config.input.on "dragend"
                             id
@@ -398,36 +384,6 @@ viewDropTarget config id highlighted active state partiallyCorrect attr =
             Nothing ->
                 dropHere [ A11y_Aria.hidden True ]
         ]
-
-
-{-| **@private:** The common style of drop targets.
--}
-dropStyle : String -> String -> List (Attribute msg)
-dropStyle border radius =
-    [ Attr.class "lia-drop"
-    , Attr.style "padding" "1rem"
-    , Attr.style "margin" "0.25rem"
-    , Attr.style "position" "relative"
-    , Attr.style "border" border
-    , Attr.style "border-radius" radius
-    , Attr.style "display" "inline-block"
-    , Attr.style "vertical-align" "middle"
-    ]
-
-
-{-| **@private:** Gray if unchecked, otherwise green or red.
--}
-borderColor : Maybe Bool -> String
-borderColor partiallyCorrect =
-    case partiallyCorrect of
-        Nothing ->
-            "#888"
-
-        Just True ->
-            "rgb(var(--color-success))"
-
-        Just False ->
-            "rgb(var(--color-failure))"
 
 
 {-| **@private:** `[i,j]`
@@ -541,19 +497,13 @@ viewDragOption config active id i option =
     in
     viewer config option
         |> Html.span
-            ([ Attr.style "border" "3px dotted #888"
-             , Attr.style "margin" "0.25rem"
-             , Attr.style "padding" "1rem"
-             , Attr.style "background-color" "#88888822"
-             , Attr.style "border-radius" "4px"
-             , Attr.style "display" "inline-block"
+            ([ Attr.class "lia-drag"
              , A11y_Role.button
              , Attr.tabindex 0
              , A11y_Aria.describedBy [ dragHintID config ]
              ]
                 |> CList.appendIf config.input.active
-                    [ Attr.style "cursor" "pointer"
-                    , Attr.draggable "true"
+                    [ Attr.draggable "true"
                     , Attr.attribute "ondragend" (on "dragend")
                     , Attr.attribute "ondragstart" (on "dragstart")
                     , Attr.attribute "onclick" (on "dragsource")
@@ -583,16 +533,7 @@ dropZoneLabel lang number card =
 -}
 dropHere : List (Attribute msg) -> Html msg
 dropHere attr =
-    Html.div
-        (Attr.style "display" "flex"
-            :: Attr.style "justify-content" "center"
-            :: Attr.style "align-items" "center"
-            :: Attr.style "line-height" "1"
-            :: Attr.style "color" "#888"
-            :: Attr.style "min-width" "3rem"
-            :: attr
-        )
-        [ Html.text "✛" ]
+    Html.div (Attr.class "lia-drop__here" :: attr) [ Html.text "✛" ]
 
 
 {-| **@private:** Execute `msg` on space or enter.

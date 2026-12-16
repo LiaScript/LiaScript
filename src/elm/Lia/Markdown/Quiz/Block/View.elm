@@ -97,9 +97,8 @@ view base config randomize solution quiz state =
                     ]
             in
             [ Html.div
-                [ Attr.style "padding" "0.5rem"
-                , Attr.style "margin" "0.25rem"
-                , Attr.style "position" "relative"
+                [ Attr.class "lia-drop lia-drop--block"
+                , Attr.classList [ ( "is-highlighted", highlight ) ]
                 , Html.Events.onClick
                     (if removable then
                         DropTarget
@@ -126,59 +125,22 @@ view base config randomize solution quiz state =
 
                     else
                         -1
-                , Attr.style "border"
-                    (if highlight then
-                        "5px dotted #888"
-
-                     else
-                        "3px dotted #888"
-                    )
-                , Attr.style "border-radius" "5px"
                 ]
                 [ quiz.options
                     |> List.Extra.getAt id
                     |> Maybe.map
                         (viewer config
                             >> List.map (Html.map Script)
-                            >> Html.div
-                                ([ Attr.style "border" "3px dotted #888"
-                                 , Attr.style "padding" "1rem"
-                                 , Attr.style "cursor" "pointer"
-                                 , Attr.style "background-color" "#88888822"
-                                 , Attr.style "border-radius" "4px"
-                                 , Attr.style "display" "flex"
-                                 , Attr.style "justify-content" "center"
-                                 ]
-                                    ++ draggable id
-                                )
+                            >> Html.div (Attr.class "lia-drag" :: draggable id)
                         )
                     |> Maybe.withDefault
-                        (dropHere
-                            [ A11y_Aria.hidden True
-                            , Attr.style "height" "4rem"
-                            , Attr.style "display" "flex"
-                            , Attr.style "font-size" "4rem" -- fallback
-                            , Attr.style "font-size" "min(10vw, 4rem)" -- scales with viewport
-                            , Attr.style "line-height" "1"
-                            ]
-                        )
+                        (dropHere [ A11y_Aria.hidden True ])
                 , Html.div
                     -- shown while dragging, it covers the content, so that its children do not fire dragenter and dragleave
                     [ Html.Events.on "dragenter" (JD.succeed (unlessSolved (DropEnter True)))
                     , Html.Events.on "dragleave" (JD.succeed (unlessSolved (DropEnter False)))
-                    , Attr.style "height" "100%"
-                    , Attr.style "width" "100%"
-                    , Attr.style "position" "absolute"
-                    , Attr.style "top" "0"
-                    , Attr.style "left" "0"
-                    , Attr.style "z-index" "10"
-                    , Attr.style "display"
-                        (if active then
-                            "block"
-
-                         else
-                            "none"
-                        )
+                    , Attr.class "lia-drop__cover"
+                    , Attr.classList [ ( "is-active", active ) ]
                     ]
                     []
                 ]
@@ -192,14 +154,8 @@ view base config randomize solution quiz state =
                             viewer config option_
                                 |> List.map (Html.map Script)
                                 |> Html.span
-                                    ([ Attr.style "border" "3px dotted #888"
-                                     , Attr.style "margin" "0.25rem"
-                                     , Attr.style "padding" "1rem"
-                                     , Attr.style "cursor" "pointer"
-                                     , Attr.style "background-color" "#88888822"
-                                     , Attr.style "border-radius" "4px"
-                                     ]
-                                        ++ draggable i
+                                    (Attr.class "lia-drag"
+                                        :: draggable i
                                         ++ [ Html.Events.onClick (unlessSolved (DropSource i))
                                            , A11y_Key.onKeyDown
                                                 (if solved then
@@ -210,7 +166,6 @@ view base config randomize solution quiz state =
                                                     , A11y_Key.space (DropSource i)
                                                     ]
                                                 )
-                                           , Attr.style "display" "inline-flex"
                                            , A11y_Role.button
                                            , Attr.tabindex 0
                                            ]
@@ -219,13 +174,7 @@ view base config randomize solution quiz state =
                     )
                 |> List.filterMap identity
                 |> shuffle randomize
-                |> Html.div
-                    [ Attr.style "display" "flex"
-                    , Attr.style "flex-wrap" "wrap"
-                    , Attr.style "gap" "0.5rem"
-                    , Attr.style "align-items" "flex-start"
-                    , Attr.style "margin-top" "1rem"
-                    ]
+                |> Html.div [ Attr.class "lia-quiz__drops" ]
             ]
 
 

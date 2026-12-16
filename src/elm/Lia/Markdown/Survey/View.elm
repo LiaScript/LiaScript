@@ -417,10 +417,8 @@ viewDrop config randomize options id submitted ( highlight, active, value ) =
     in
     Html.div []
         [ Html.div
-            [ Attr.style "width" "100%"
-            , Attr.style "padding" "0.5rem"
-            , Attr.style "margin" "0.25rem"
-            , Attr.style "position" "relative"
+            [ Attr.class "lia-drop lia-drop--block"
+            , Attr.classList [ ( "is-highlighted", highlight ) ]
             , onClick (unlessSubmitted Target)
             , A11y_Role.button
             , dropZoneLabel config.lang "" (Maybe.map stringify (List.Extra.getAt value options))
@@ -433,25 +431,11 @@ viewDrop config randomize options id submitted ( highlight, active, value ) =
 
                 else
                     0
-            , Attr.style "border"
-                (if highlight then
-                    "5px dotted #888"
-
-                 else
-                    "3px dotted #888"
-                )
-            , Attr.style "border-radius" "5px"
             ]
             [ case List.Extra.getAt value options of
                 Just option ->
                     Html.div
-                        [ Attr.style "border" "3px dotted #888"
-                        , Attr.style "padding" "1rem"
-                        , Attr.style "cursor" "pointer"
-                        , Attr.style "background-color" "#88888822"
-                        , Attr.style "border-radius" "4px"
-                        , Attr.style "display" "flex"
-                        , Attr.style "justify-content" "center"
+                        [ Attr.class "lia-drag"
                         , draggable
                         , on "dragend" (Drop value)
                         , on "dragstart" Start
@@ -459,30 +443,12 @@ viewDrop config randomize options id submitted ( highlight, active, value ) =
                         (inlines config option)
 
                 Nothing ->
-                    dropHere
-                        [ A11y_Aria.hidden True
-                        , Attr.style "height" "4rem"
-                        , Attr.style "display" "flex"
-                        , Attr.style "font-size" "4rem" -- fallback
-                        , Attr.style "font-size" "min(10vw, 4rem)" -- scales with viewport
-                        , Attr.style "line-height" "1"
-                        ]
+                    dropHere [ A11y_Aria.hidden True ]
             , Html.div
                 [ on "dragenter" (Enter True)
                 , on "dragleave" (Enter False)
-                , Attr.style "height" "100%"
-                , Attr.style "width" "100%"
-                , Attr.style "position" "absolute"
-                , Attr.style "top" "0"
-                , Attr.style "left" "0"
-                , Attr.style "z-index" "10"
-                , Attr.style "display"
-                    (if active then
-                        "block"
-
-                     else
-                        "none"
-                    )
+                , Attr.class "lia-drop__cover"
+                , Attr.classList [ ( "is-active", active ) ]
                 ]
                 []
             ]
@@ -496,18 +462,12 @@ viewDrop config randomize options id submitted ( highlight, active, value ) =
                         option
                             |> inlines config
                             |> Html.span
-                                [ Attr.style "border" "3px dotted #888"
-                                , Attr.style "margin" "0.25rem"
-                                , Attr.style "padding" "1rem"
-                                , Attr.style "cursor" "pointer"
-                                , Attr.style "background-color" "#88888822"
-                                , Attr.style "border-radius" "4px"
+                                [ Attr.class "lia-drag"
                                 , draggable
                                 , on "dragend" (Drop i)
                                 , on "dragstart" Start
                                 , onClick (unlessSubmitted (Source i))
                                 , onKeys (Source i)
-                                , Attr.style "display" "inline-flex"
                                 , A11y_Role.button
                                 , Attr.tabindex 0
                                 ]
@@ -515,13 +475,7 @@ viewDrop config randomize options id submitted ( highlight, active, value ) =
                 )
             |> shuffle randomize
             |> List.filterMap identity
-            |> Html.div
-                [ Attr.style "display" "flex"
-                , Attr.style "flex-wrap" "wrap"
-                , Attr.style "gap" "0.5rem"
-                , Attr.style "align-items" "flex-start"
-                , Attr.style "margin-top" "1rem"
-                ]
+            |> Html.div [ Attr.class "lia-quiz__drops" ]
         ]
 
 
