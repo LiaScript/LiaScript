@@ -153,18 +153,11 @@ iconWithColor icon color text =
         ]
 
 
-{-| **private:** Compact cells for the classroom tables.
--}
-tablePadding : Html.Attribute msg
-tablePadding =
-    Attr.style "padding" "0px 5px !important"
-
-
 {-| **private:** A header cell of the classroom tables.
 -}
 tableHeaderCell : List (Html.Attribute msg) -> String -> Html msg
 tableHeaderCell attrs text =
-    Html.th (Attr.class "lia-table__header" :: tablePadding :: attrs) [ Html.text text ]
+    Html.th (Attr.class "lia-table__header" :: attrs) [ Html.text text ]
 
 
 {-| **private:** The columns every classroom table starts with.
@@ -255,7 +248,6 @@ viewTableSyncWith syncSettings columnCount headerRows visualize data quiz =
         isPending bool =
             Html.td
                 [ Attr.class "lia-table__data"
-                , tablePadding
                 , Attr.style "text-align" "center"
                 ]
                 [ if bool then
@@ -268,9 +260,7 @@ viewTableSyncWith syncSettings columnCount headerRows visualize data quiz =
     if Sync.isRoot syncSettings then
         [ Html.details [ Attr.style "margin-top" "1rem" ]
             [ Html.summary
-                [ tablePadding
-                , Attr.style "margin" "0"
-                ]
+                [ Attr.style "margin" "0" ]
                 [ Html.text "details" ]
             , Html.div
                 [ Attr.class "lia-table-responsive has-thead-sticky has-first-col-sticky"
@@ -287,12 +277,10 @@ viewTableSyncWith syncSettings columnCount headerRows visualize data quiz =
                             (\( id, name ) ->
                                 Html.td
                                     [ Attr.class "lia-table__data"
-                                    , tablePadding
                                     ]
                                     [ Html.text name, viewIdenticon id ]
                                     :: Html.td
                                         [ Attr.class "lia-table__data"
-                                        , tablePadding
                                         , Attr.style "text-align" "center"
                                         ]
                                         [ if Dict.member id syncSettings.peers then
@@ -308,13 +296,12 @@ viewTableSyncWith syncSettings columnCount headerRows visualize data quiz =
                                                         >> Html.td
                                                             [ Attr.class "lia-table__data"
                                                             , Attr.style "text-align" "center"
-                                                            , tablePadding
                                                             ]
                                                     )
                                                 |> (::) (isPending False)
 
                                         else
-                                            Html.td [ Attr.class "lia-table__data", tablePadding ] []
+                                            Html.td [ Attr.class "lia-table__data" ] []
                                                 |> List.repeat columnCount
                                                 |> (::) (isPending True)
                                        )
