@@ -676,12 +676,7 @@ viewTextSync config lines syncData survey =
                                         )
                                         str
                                 )
-                            |> Html.div
-                                [ Attr.style "border" "1px solid rgb(var(--color-highlight))"
-                                , Attr.style "border-radius" "0.8rem"
-                                , Attr.style "max-height" "400px"
-                                , Attr.style "overflow" "auto"
-                                ]
+                            |> Html.div [ Attr.class "lia-survey-answers" ]
                 ]
                     |> viewTableSync sync [] (\_ _ -> []) data
                     |> Html.div []
@@ -760,26 +755,11 @@ viewSelectSync config options syncData survey =
 
 textBlock : Maybe String -> String -> Html msg
 textBlock name str =
-    Html.div
-        [ Attr.style "background-color" "rgb(var(--color-background))"
-        , Attr.style "border" "2px solid rgb(var(--color-border))"
-        , Attr.style "border-radius" "0.6rem"
-        , Attr.style "padding" "0.8rem"
-        , Attr.style "margin" "0.5rem"
-        ]
-        [ Html.div [ Attr.style "white-space" "pre" ] [ Html.text str ]
+    Html.div [ Attr.class "lia-survey-answer" ]
+        [ Html.div [ Attr.class "lia-survey-answer__text" ] [ Html.text str ]
         , case name of
             Just user ->
-                Html.div
-                    [ Attr.style "border-top" "1px solid rgb(var(--color-border))"
-                    , Attr.style "margin-top" "0.5rem"
-                    , Attr.style "padding-top" "0.4rem"
-                    , Attr.style "text-align" "right"
-                    , Attr.style "font-style" "italic"
-                    , Attr.style "font-size" "0.85em"
-                    , Attr.style "color" "rgb(var(--color-highlight-dark))"
-                    ]
-                    [ Html.text ("— " ++ user) ]
+                Html.div [ Attr.class "lia-survey-answer__author" ] [ Html.text ("— " ++ user) ]
 
             Nothing ->
                 Html.text ""

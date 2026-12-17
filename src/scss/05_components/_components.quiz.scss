@@ -74,6 +74,38 @@
     width: 100%;
   }
 
+  // the gaps within a text, inputs and selections take the font of the text
+  &__gap {
+    vertical-align: middle;
+
+    &,
+    > .lia-dropdown__selected {
+      font-weight: inherit;
+      font-style: inherit;
+      text-decoration: inherit;
+    }
+
+    &.lia-input {
+      padding: 0.2rem 0.5rem;
+      text-align: center;
+    }
+
+    &.lia-dropdown {
+      padding: 0 0.5rem;
+
+      &.is-open {
+        vertical-align: text-top;
+      }
+    }
+  }
+
+  // the status icon of a text quiz, within its input
+  &__status {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+  }
+
   &__check {
     flex-shrink: 0;
   }

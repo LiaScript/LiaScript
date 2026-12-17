@@ -204,15 +204,9 @@ viewText : Config sub -> Int -> String -> String -> List (Attribute (Msg sub)) -
 viewText config id width text attributes =
     Html.input
         ([ Attr.type_ "text"
-         , Attr.class "lia-input lia-quiz__input"
-         , Attr.style "padding" "0.2rem 0.5rem"
-         , Attr.style "text-align" "center"
+         , Attr.class "lia-input lia-quiz__input lia-quiz__gap"
          , Attr.placeholder "?"
          , Attr.style "width" width
-         , Attr.style "font-weight" "inherit"
-         , Attr.style "text-decoration" "inherit"
-         , Attr.style "font-style" "inherit"
-         , Attr.style "vertical-align" "middle"
          , Attr.value text
          , if config.input.active then
             Attr.attribute "oninput" (config.input.on "input" id "this.value")
@@ -261,26 +255,14 @@ viewSelect config id open selected attributes highlight =
     Html.span
         (highlight
             (action
-                ++ [ Attr.class "lia-dropdown"
-                   , Attr.style "padding" "0 0.5rem"
-                   , Attr.style "vertical-align"
-                        (if open then
-                            "text-top"
-
-                         else
-                            "middle"
-                        )
+                ++ [ Attr.class "lia-dropdown lia-quiz__gap"
+                   , Attr.classList [ ( "is-open", open ) ]
                    ]
                 ++ attributes
             )
         )
         [ Html.span
-            (combobox listID open (not config.input.active) (A11y_Aria.label (Translations.quizSelection config.lang ++ " " ++ String.fromInt (id + 1)))
-                ++ [ Attr.style "font-weight" "inherit"
-                   , Attr.style "text-decoration" "inherit"
-                   , Attr.style "font-style" "inherit"
-                   ]
-            )
+            (combobox listID open (not config.input.active) (A11y_Aria.label (Translations.quizSelection config.lang ++ " " ++ String.fromInt (id + 1))))
             [ case List.Extra.getAt selected options of
                 Just option ->
                     Html.span [] (viewer config option)

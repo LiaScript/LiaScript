@@ -36,19 +36,11 @@ view base config randomize solution quiz state =
             [ text config.lang solution str
             , case solution of
                 ( Solution.Solved, _ ) ->
-                    icon "icon-check text-success"
-                        [ Attr.style "position" "absolute"
-                        , Attr.style "top" "1rem"
-                        , Attr.style "right" "1rem"
-                        ]
+                    icon "icon-check text-success lia-quiz__status" []
 
                 ( Solution.Open, trials ) ->
                     if trials > 0 then
-                        icon "icon-close text-error"
-                            [ Attr.style "position" "absolute"
-                            , Attr.style "top" "1rem"
-                            , Attr.style "right" "1rem"
-                            ]
+                        icon "icon-close text-error lia-quiz__status" []
 
                     else
                         Html.text ""
