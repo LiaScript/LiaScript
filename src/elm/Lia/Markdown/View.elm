@@ -922,12 +922,7 @@ viewQuiz config labeledBy attr quiz solution =
                 [ view_block mainConfig md
                 , Inline.viewQuizDrops mainConfig.main
                     |> shuffle randomize
-                    |> Html.div
-                        [ Attr.style "display" "flex"
-                        , Attr.style "flex-wrap" "wrap"
-                        , Attr.style "gap" "0.5rem"
-                        , Attr.style "align-items" "flex-start"
-                        ]
+                    |> Html.div [ Attr.class "lia-quiz__drops" ]
                     |> Html.map Script
                 , Inline.viewDragHint mainConfig.main
                 , quizControl config labeledBy attr quiz solution

@@ -78,14 +78,7 @@ viewFullPage : Screen -> Model -> List (Html Msg)
 viewFullPage screen model =
     model.sections
         |> Array.toList
-        |> List.indexedMap (viewSection screen model)
-
-
-viewSection : Screen -> Model -> Int -> Section -> Html Msg
-viewSection screen model id =
-    initConfig screen { model | section_active = id }
-        >> Markdown.view False True
-        >> Html.map UpdateMarkdown
+        |> List.indexedMap (\id section -> viewSection screen { model | section_active = id } section False True)
 
 
 {-| **@private:** Display the side section that contains the document search,
@@ -329,10 +322,19 @@ showSection model screen ( id, section ) =
         -- otherwise every visited section would be built again on every message
         Html.Lazy.lazy8 viewPersistent model.translation model.translations model.settings model.sync screen model.definition.formulas model.media section
 
+    else if persistent then
+        -- a thunk as well, virtual-dom redraws a node that changes from thunk to node or back, which would reset the section
+        Html.Lazy.lazy (\() -> viewSection screen model section hidden persistent) ()
+
     else
-        initConfig screen model section
-            |> Markdown.view hidden persistent
-            |> Html.map UpdateMarkdown
+        viewSection screen model section hidden persistent
+
+
+viewSection : Screen -> Model -> Section -> Bool -> Bool -> Html Msg
+viewSection screen model section hidden persistent =
+    initConfig screen model section
+        |> Markdown.view hidden persistent
+        |> Html.map UpdateMarkdown
 
 
 {-| A hidden persistent section, its own id is its slide, as if it were active.

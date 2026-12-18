@@ -1,0 +1,92 @@
+// drag & drop quizzes and surveys: drop zones (dotted means "drop here") and
+// the cards that are dragged onto them
+
+$drop-color: #888;
+$drop-background: #88888822;
+
+.lia-drop {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0.25rem;
+  padding: 1rem;
+  border: 3px dotted $drop-color;
+  border-radius: 4px;
+  background-color: $drop-background;
+
+  // a card is dragged over it
+  &.is-highlighted {
+    border-width: 5px;
+  }
+
+  &.is-success {
+    border-color: rgb(var(--color-success));
+  }
+
+  &.is-failure {
+    border-color: rgb(var(--color-failure));
+  }
+
+  // the single drop zone of a block quiz or survey, the card fills it
+  &--block {
+    display: block;
+    padding: 0.5rem;
+    border-radius: 5px;
+    background-color: transparent;
+
+    > .lia-drag {
+      display: flex;
+      justify-content: center;
+      margin: 0;
+    }
+
+    > .lia-drop__here {
+      height: 4rem;
+      font-size: 4rem; // fallback
+      font-size: min(10vw, 4rem);
+    }
+  }
+
+  // the empty zone
+  &__here {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 3rem;
+    line-height: 1;
+    color: $drop-color;
+  }
+
+  // shown while dragging, it covers the content, so that its children do not
+  // fire dragenter and dragleave
+  &__cover {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 10;
+    width: 100%;
+    height: 100%;
+
+    &.is-active {
+      display: block;
+    }
+  }
+
+  [draggable='true'] {
+    cursor: pointer;
+  }
+}
+
+.lia-drag {
+  display: inline-block;
+  margin: 0.25rem;
+  padding: 1rem;
+  border: 3px dotted $drop-color;
+  border-radius: 4px;
+  background-color: $drop-background;
+
+  &[draggable='true'] {
+    cursor: pointer;
+  }
+}
