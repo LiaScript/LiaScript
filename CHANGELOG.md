@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## [2.7.2] - 18/12/2026
+
+- fix: `persistent: true` – persistent sections keep their content again when switching slides, inputs, iframes and videos were reset since 2.7.0
+- fix: style – consistent spacing in quizzes, surveys, tables, quotes and narration boxes; survey feedback on its own line below the controls, the text quiz no longer jumps when the failure icon is shown
+- fix: style – the confirmation popup (delete or reset a course, delete a saved classroom) follows the theme and dark mode, its close button was white on white in dark mode
+- fix: style – the block drop zone of a survey no longer overflows, the pointer is only shown while draggable
+- refactor: style – drag & drop quizzes and surveys, gap inputs, text quiz status and survey answer cards are styled by scss instead of inline styles, so themes can change them
+- chore: npm audit fixes, caniuse-lite update
+
+
 ## [2.7.1] - 15/12/2026
 
 - fix: parser – a task list, quiz or survey within a list or quote no longer ends it, the next item stays in the list
