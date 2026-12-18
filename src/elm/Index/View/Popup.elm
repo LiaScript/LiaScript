@@ -42,15 +42,7 @@ view { escape, abort, text, action } =
           A11y_Role.alertDialog
         , A11y_Aria.label action.text
         , A11y_Aria.describedBy [ groupID ++ "-text" ]
-        , Attr.style "position" "absolute"
-        , Attr.style "min-width" "250px"
-        , Attr.style "background-color" "#fff"
-        , Attr.style "border" "1px solid #ddd"
-        , Attr.style "box-shadow" "0 4px 8px rgba(0,0,0,0.1)"
-        , Attr.style "padding" "16px"
-        , Attr.style "border-radius" "8px"
-        , Attr.style "z-index" "100"
-        , Attr.style "bottom" "1rem"
+        , Attr.class "lia-popup"
         , Attr.tabindex -1
         , Attr.id groupID
 
@@ -79,23 +71,14 @@ view { escape, abort, text, action } =
             [ Attr.id (groupID ++ "-text")
             , Group.id groupID
             , Group.blur (always escape)
-            , Attr.style "margin-block-end" "16px"
-            , Attr.style "font-size" "16px"
-            , Attr.style "color" "#333"
+            , Attr.class "lia-popup__text"
             ]
             [ Html.text text ]
         , Html.button
             [ Event.onClick action.msg
             , Group.id groupID
             , Group.blur (always escape)
-            , Attr.style "padding" "10px 20px"
-
-            -- 5.33:1 with white text, #d9534f had 3.96:1
-            , Attr.style "background-color" "#c9302c"
-            , Attr.style "color" "#fff"
-            , Attr.style "border" "none"
-            , Attr.style "border-radius" "4px"
-            , Attr.style "cursor" "pointer"
+            , Attr.class "lia-popup__action"
             ]
             [ Html.text action.text ]
         , btnIcon
@@ -106,10 +89,7 @@ view { escape, abort, text, action } =
             }
             [ Attr.id cancelID
             , Group.id groupID
-            , Attr.class "lia-btn--transparent px-0 py-0"
-            , Attr.style "position" "absolute"
-            , Attr.style "right" "2px"
-            , Attr.style "top" "-3px"
+            , Attr.class "lia-btn--transparent px-0 py-0 lia-popup__close"
             , Group.blur (always escape)
             ]
         ]

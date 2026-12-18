@@ -1,0 +1,30 @@
+// the text answers of a survey, collected in a classroom
+
+.lia-survey-answers {
+  max-height: 400px;
+  overflow: auto;
+  border: 1px solid rgb(var(--color-highlight));
+  border-radius: 0.8rem;
+}
+
+.lia-survey-answer {
+  margin: 0.5rem;
+  padding: 0.8rem;
+  border: 2px solid rgb(var(--color-border));
+  border-radius: 0.6rem;
+  background-color: rgb(var(--color-background));
+
+  &__text {
+    white-space: pre;
+  }
+
+  &__author {
+    margin-top: 0.5rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid rgb(var(--color-border));
+    text-align: right;
+    font-style: italic;
+    font-size: 0.85em;
+    color: rgb(var(--color-highlight-dark));
+  }
+}

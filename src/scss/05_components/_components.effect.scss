@@ -125,10 +125,18 @@
 
   &__playback-content {
     border-radius: 8px;
-    padding: 2rem 1rem 1rem;
+    padding: 2rem 1rem;
     margin-top: 0;
     position: relative;
     border: 1px solid rgba(var(--color-highlight), 0.2);
     text-align: initial;
+
+    // the trailing margin of the content (inside a wrapper) would add to the padding
+    // shortcut: nested lists at the end still add their item margin
+    > :last-child,
+    > :last-child > :last-child,
+    > :last-child > :last-child > li:last-child > :last-child {
+      margin-block-end: 0;
+    }
   }
 }
