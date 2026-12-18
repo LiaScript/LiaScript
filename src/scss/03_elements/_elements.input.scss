@@ -480,14 +480,14 @@ html.lia-decals {
     }
   }
 
-  // drop zones are dotted by an inline style, dotted means "drop here"
+  // drop zones are dotted, dotted means "drop here"
   .lia-drop {
     &.is-success {
-      border-style: solid !important;
+      border-style: solid;
     }
 
     &.is-failure {
-      border-style: dashed !important;
+      border-style: dashed;
     }
   }
 }
