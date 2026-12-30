@@ -524,6 +524,7 @@ view_block config block =
             , theme = config.ace_theme
             , model = config.section.code_model
             , code = code
+            , sectionID = config.section.id
             , sync =
                 config.main.sync
                     |> Maybe.andThen (.data >> .code >> Dict.get config.section.id)

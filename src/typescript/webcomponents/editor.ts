@@ -2,7 +2,14 @@
 import ace from 'ace-builds'
 import "ace-builds/src-noconflict/ext-rtl";
 import * as EDITOR from './editor-modes'
-import type { AttachOptions, DebuggerHandle } from 'ace-debugger'
+import type { AttachOptions, DebuggerHandle, ViewOptions } from 'ace-debugger'
+
+// Debug sessions outlive their editor: Elm rebuilds the DOM of a slide on
+// every visit, the session comes back through the `data-debug` key.
+const debuggers = new Map<
+  string,
+  { handle: DebuggerHandle; options: ViewOptions }
+>()
 
 // ACE bug: without ResizeObserver (KaiOS, Gecko 48) the font polling loop
 // reschedules itself without storing the new timer, so destroy() cannot stop
@@ -453,6 +460,12 @@ customElements.define(
 
       this.setMarker()
 
+      const session = this.debugKey && debuggers.get(this.debugKey)
+      if (session) {
+        this._debugger = session.handle
+        session.handle.attach(this._editor, this.debugView(session.options))
+      }
+
       if (this._focus) {
         this.setFocus()
       }
@@ -470,7 +483,8 @@ customElements.define(
       for (const bar of [editor.renderer.scrollBarV, editor.renderer.scrollBarH])
         bar?.element.removeEventListener('mousedown', aceEvent.preventDefault)
 
-      this._debugger?.destroy()
+      if (this.debugKey) this._debugger?.detach()
+      else this._debugger?.destroy()
       this._debugger = undefined
 
       // frees the worker, timers and listeners, a reconnect creates a new
@@ -481,18 +495,37 @@ customElements.define(
 
     /**
      * Attaches an ace-debugger overlay (breakpoints, stepping, variables), see
-     * https://github.com/andre-dietrich/ace-debugger. Pass `panelContainer`,
-     * the default inserts a sibling that Elm does not expect. A previous
-     * debugger is destroyed; the handle dies with the editor on disconnect.
+     * https://github.com/andre-dietrich/ace-debugger. The panel goes into the
+     * `.lia-code-debugger` slot after the editor unless `panelContainer` is
+     * given. A previous debugger of this editor is destroyed. With a
+     * `data-debug` key the session survives a slide change and reappears
+     * in the new editor, without one it ends with the editor.
      */
     async attachDebugger(
       options: Omit<AttachOptions, 'ace'>
     ): Promise<DebuggerHandle> {
       if (!this._editor) throw new Error('lia-editor: not connected')
       const { attachDebugger } = await import('ace-debugger')
-      this._debugger?.destroy()
-      this._debugger = attachDebugger(this._editor, { ace, ...options })
+      const key = this.debugKey
+      ;(key ? debuggers.get(key)?.handle : this._debugger)?.destroy()
+      this._debugger = attachDebugger(this._editor, {
+        ace,
+        ...this.debugView(options),
+      })
+      if (key) debuggers.set(key, { handle: this._debugger, options })
       return this._debugger
+    }
+
+    private get debugKey(): string | null {
+      return this.getAttribute('data-debug')
+    }
+
+    private debugView<T extends ViewOptions>(options: T): T {
+      const slot = this.nextElementSibling
+      return options.panelContainer ||
+        !slot?.classList.contains('lia-code-debugger')
+        ? options
+        : { ...options, panelContainer: slot as HTMLElement }
     }
 
     setOption(option: string, value: any) {

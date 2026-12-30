@@ -51,11 +51,12 @@ view :
     , theme : String
     , model : Model
     , code : Code
+    , sectionID : Int
     , sync : Array Sync
     , cursors : List Sync.Cursor
     }
     -> Html Msg
-view { lang, theme, model, code, sync, cursors } =
+view { lang, theme, model, code, sectionID, sync, cursors } =
     case code of
         Highlight id ->
             Array.get id model.highlight
@@ -63,6 +64,7 @@ view { lang, theme, model, code, sync, cursors } =
                     (\project ->
                         viewFiles
                             { code = code
+                            , sectionID = sectionID
                             , lang = lang
                             , theme = theme
                             , isRunning = True
@@ -93,6 +95,7 @@ view { lang, theme, model, code, sync, cursors } =
                     Html.div [ Attr.class "lia-code lia-code--block" ]
                         (viewFiles
                             { code = code
+                            , sectionID = sectionID
                             , lang = lang
                             , theme = theme
                             , isRunning = project.running
@@ -174,6 +177,7 @@ annotations log fileID =
 
 type alias Config =
     { code : Code
+    , sectionID : Int
     , lang : Lang
     , theme : String
     , isRunning : Bool
@@ -204,6 +208,7 @@ viewFile config fileID file attr =
         editor =
             viewEditor
                 { lang = config.lang
+                , sectionID = config.sectionID
                 , isExecutable = isExecutable
                 , theme = config.theme
                 , attr = attr
@@ -363,6 +368,7 @@ At most 16 lines are shown unless the file is in fullscreen.
 -}
 viewEditor :
     { lang : Lang
+    , sectionID : Int
     , isExecutable : Bool
     , theme : String
     , attr : Parameters
@@ -375,7 +381,7 @@ viewEditor :
     , cursors : List Sync.Cursor
     }
     -> List (Html Msg)
-viewEditor { lang, isExecutable, theme, attr, isRunning, code, fileID, file, errors, sync, cursors } =
+viewEditor { lang, sectionID, isExecutable, theme, attr, isRunning, code, fileID, file, errors, sync, cursors } =
     let
         id =
             idOf code
@@ -442,6 +448,7 @@ viewEditor { lang, isExecutable, theme, attr, isRunning, code, fileID, file, err
          , Editor.tabSize (int "data-tabsize" 2)
          , Editor.fontSize (string "data-fontsize" "1.5rem")
          , Editor.marker (string "data-marker" "")
+         , Attr.attribute "data-debug" (String.join "-" (List.map String.fromInt [ sectionID, id, fileID ]))
          , Editor.firstLineNumber (int "data-firstlinenumber" 1)
          , Editor.rtl (Params.isSet "data-rtl" attr)
          , Editor.rtlText (Params.isSet "data-rtltext" attr)
@@ -475,6 +482,12 @@ viewEditor { lang, isExecutable, theme, attr, isRunning, code, fileID, file, err
             |> CList.appendIf isExecutable [ Editor.onCtrlEnter (Eval id) ]
         )
         []
+    , if isExecutable then
+        -- the panel of a debugger, see `attachDebugger` of lia-editor
+        Html.div [ Attr.class "lia-code-debugger" ] []
+
+      else
+        Html.text ""
     , if readOnly then
         -- Ace hides its content from screen readers, which would skip the
         -- code in browse mode, thus it is repeated invisibly
