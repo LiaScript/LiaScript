@@ -2,6 +2,7 @@
 import ace from 'ace-builds'
 import "ace-builds/src-noconflict/ext-rtl";
 import * as EDITOR from './editor-modes'
+import type { AttachOptions, DebuggerHandle } from 'ace-debugger'
 
 // ACE bug: without ResizeObserver (KaiOS, Gecko 48) the font polling loop
 // reschedules itself without storing the new timer, so destroy() cannot stop
@@ -212,6 +213,7 @@ customElements.define(
     private _blockUpdate: boolean = false
 
     private _blockEvents: boolean = false
+    private _debugger?: DebuggerHandle
 
     private cursorManager: any
     private selectManager: any
@@ -468,10 +470,29 @@ customElements.define(
       for (const bar of [editor.renderer.scrollBarV, editor.renderer.scrollBarH])
         bar?.element.removeEventListener('mousedown', aceEvent.preventDefault)
 
+      this._debugger?.destroy()
+      this._debugger = undefined
+
       // frees the worker, timers and listeners, a reconnect creates a new
       // editor from model.value
       editor.destroy()
       this._editor = undefined
+    }
+
+    /**
+     * Attaches an ace-debugger overlay (breakpoints, stepping, variables), see
+     * https://github.com/andre-dietrich/ace-debugger. Pass `panelContainer`,
+     * the default inserts a sibling that Elm does not expect. A previous
+     * debugger is destroyed; the handle dies with the editor on disconnect.
+     */
+    async attachDebugger(
+      options: Omit<AttachOptions, 'ace'>
+    ): Promise<DebuggerHandle> {
+      if (!this._editor) throw new Error('lia-editor: not connected')
+      const { attachDebugger } = await import('ace-debugger')
+      this._debugger?.destroy()
+      this._debugger = attachDebugger(this._editor, { ace, ...options })
+      return this._debugger
     }
 
     setOption(option: string, value: any) {
