@@ -130,6 +130,9 @@ view { lang, theme, model, code, sectionID, sync, cursors } =
                                         else
                                             Just project.syncMode
                                     }
+
+                               -- the panel of a debugger, see `attachDebugger` of lia-editor
+                               , Html.div [ Attr.class "lia-code-debugger" ] []
                                , Html.div
                                     [ Attr.class "lia-code-terminal"
                                     , Attr.id ("lia-code-terminal-" ++ String.fromInt id)
@@ -482,12 +485,6 @@ viewEditor { lang, sectionID, isExecutable, theme, attr, isRunning, code, fileID
             |> CList.appendIf isExecutable [ Editor.onCtrlEnter (Eval id) ]
         )
         []
-    , if isExecutable then
-        -- the panel of a debugger, see `attachDebugger` of lia-editor
-        Html.div [ Attr.class "lia-code-debugger" ] []
-
-      else
-        Html.text ""
     , if readOnly then
         -- Ace hides its content from screen readers, which would skip the
         -- code in browse mode, thus it is repeated invisibly
