@@ -1,3 +1,5 @@
+import type { DebugAdapter, DebuggerHandle } from 'ace-debugger'
+
 export as namespace Script
 
 export type ErrType = 'error' | 'warning' | 'info'
@@ -13,6 +15,11 @@ export type SendEval = {
   lia: (result: string, details?: ErrMessage[][], ok?: boolean) => void
   log: (topic: string, sep: string, ...args: any) => void
   handle: (name: string, fn: any) => void
+  debug: (
+    files: string[],
+    adapter: DebugAdapter,
+    options?: object
+  ) => Promise<DebuggerHandle>
   register: (name: string, fn: any) => void
   dispatch: (name: string, data: any) => void
 }

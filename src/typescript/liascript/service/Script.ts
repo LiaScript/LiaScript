@@ -1,3 +1,4 @@
+import type { DebugAdapter, DebuggerHandle, OutputEvent } from 'ace-debugger'
 import log from '../log'
 
 import Script from './Script.d'
@@ -259,7 +260,46 @@ function liaEval(event: Lia.Event) {
     handle: (name: string, fn: any) => {
       eventHandler.register_input(event.track, name, fn)
     },
+    debug: (files, adapter, options = {}) =>
+      debugProject(event, files, adapter, options),
     ...events,
+  })
+}
+
+/**
+ * `send.debug(files, adapter)` of a code block: debugs its editors as the
+ * files with these names, in their order, like `@input(0)`, `@input(1)`, ...
+ * The output of the program goes into the terminal.
+ */
+function debugProject(
+  event: Lia.Event,
+  files: string[],
+  adapter: DebugAdapter,
+  options: object
+): Promise<DebuggerHandle> {
+  const id = (topic: string) =>
+    event.track.find(([name]) => name === topic)?.[1]
+  const file = (editor: Element) =>
+    Number(editor.getAttribute('data-debug')?.split('-')[2])
+  const editors = Array.from(
+    document.querySelectorAll(
+      `lia-editor[data-debug^="${id('code')}-${id('project')}-"]`
+    )
+  ).sort((a, b) => file(a) - file(b)) as any[]
+  if (!editors.length)
+    return Promise.reject(new Error('send.debug: the code block has no editor'))
+
+  const output = ({ category, output }: OutputEvent) => {
+    event.message.cmd = 'log'
+    event.message.param = [category === 'stderr' ? 'error' : 'stream', output]
+    sendReply(event)
+  }
+  return editors[0].attachDebugger({
+    onOutput: output,
+    ...options,
+    adapter,
+    files,
+    editors,
   })
 }
 

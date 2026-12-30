@@ -4,12 +4,11 @@ import "ace-builds/src-noconflict/ext-rtl";
 import * as EDITOR from './editor-modes'
 import type { AttachOptions, DebuggerHandle, ViewOptions } from 'ace-debugger'
 
-// Debug sessions outlive their editor: Elm rebuilds the DOM of a slide on
-// every visit, the session comes back through the `data-debug` key.
-const debuggers = new Map<
-  string,
-  { handle: DebuggerHandle; options: ViewOptions }
->()
+// Debug sessions outlive their editors: Elm rebuilds the DOM of a slide on
+// every visit, the session comes back through the `data-debug` key. A
+// session of several files has an entry per editor.
+type DebugSession = { handle: DebuggerHandle; options: ViewOptions; file: number }
+const debuggers = new Map<string, DebugSession>()
 
 // ACE bug: without ResizeObserver (KaiOS, Gecko 48) the font polling loop
 // reschedules itself without storing the new timer, so destroy() cannot stop
@@ -213,7 +212,7 @@ function parseOptions(value: string) {
 
 customElements.define(
   'lia-editor',
-  class extends HTMLElement {
+  class LiaEditor extends HTMLElement {
     private _editor: any
     private _focus: boolean
     private _ariaLabel: string
@@ -221,6 +220,10 @@ customElements.define(
 
     private _blockEvents: boolean = false
     private _debugger?: DebuggerHandle
+    /** the index of this editor's file in its debug session */
+    private _debugFile = 0
+    /** the last `value`, it arrives after the connection */
+    private _settingValue?: Promise<void>
 
     private cursorManager: any
     private selectManager: any
@@ -461,10 +464,11 @@ customElements.define(
       this.setMarker()
 
       const session = this.debugKey && debuggers.get(this.debugKey)
-      if (session) {
-        this._debugger = session.handle
-        session.handle.attach(this._editor, this.debugView(session.options))
-      }
+      if (session)
+        // the content comes with the pending `value`, the session needs it
+        Promise.resolve(this._settingValue).then(() =>
+          setTimeout(() => this.resumeDebugger(session), 0)
+        )
 
       if (this._focus) {
         this.setFocus()
@@ -483,7 +487,7 @@ customElements.define(
       for (const bar of [editor.renderer.scrollBarV, editor.renderer.scrollBarH])
         bar?.element.removeEventListener('mousedown', aceEvent.preventDefault)
 
-      if (this.debugKey) this._debugger?.detach()
+      if (this.debugKey) this._debugger?.detach(this._debugFile)
       else this._debugger?.destroy()
       this._debugger = undefined
 
@@ -494,26 +498,52 @@ customElements.define(
     }
 
     /**
-     * Attaches an ace-debugger overlay (breakpoints, stepping, variables), see
-     * https://github.com/andre-dietrich/ace-debugger. Toolbar and panel go
-     * into the `.lia-code-debugger` slot of the code block, above its
-     * terminal, unless `toolbarContainer`/`panelContainer` are given. A previous debugger of this editor is destroyed. With a
+     * Attaches an ace-debugger session (breakpoints, stepping, variables), see
+     * https://github.com/andre-dietrich/ace-debugger. A program of several
+     * files names its `editors`, this one first, and their `files`. Toolbar
+     * and panel go into the `.lia-code-debugger` slot of the code block,
+     * above its terminal, unless `toolbarContainer`/`panelContainer` are
+     * given. A previous debugger of these editors is destroyed. With a
      * `data-debug` key the session survives a slide change and reappears
-     * in the new editor, without one it ends with the editor.
+     * in the new editors, without one it ends with the editor.
      */
     async attachDebugger(
-      options: Omit<AttachOptions, 'ace'>
+      options: Omit<AttachOptions, 'ace'> & { editors?: LiaEditor[] }
     ): Promise<DebuggerHandle> {
-      if (!this._editor) throw new Error('lia-editor: not connected')
+      const { editors = [this], ...rest } = options
+      if (editors.some((editor) => !editor._editor))
+        throw new Error('lia-editor: not connected')
       const { attachDebugger } = await import('ace-debugger')
-      const key = this.debugKey
-      ;(key ? debuggers.get(key)?.handle : this._debugger)?.destroy()
-      this._debugger = attachDebugger(this._editor, {
-        ace,
-        ...this.debugView(options),
+      const previous = new Set(
+        editors.map((editor) =>
+          editor.debugKey
+            ? debuggers.get(editor.debugKey)?.handle
+            : editor._debugger
+        )
+      )
+      for (const handle of previous) handle?.destroy()
+
+      const handle = attachDebugger(
+        editors.map((editor) => editor._editor),
+        { ace, ...this.debugView(rest) }
+      )
+      editors.forEach((editor, file) => {
+        editor._debugger = handle
+        editor._debugFile = file
+        if (editor.debugKey)
+          debuggers.set(editor.debugKey, { handle, options: rest, file })
       })
-      if (key) debuggers.set(key, { handle: this._debugger, options })
-      return this._debugger
+      return handle
+    }
+
+    private resumeDebugger(session: DebugSession) {
+      if (!this._editor || this._debugger) return
+      this._debugger = session.handle
+      this._debugFile = session.file
+      session.handle.attach(this._editor, {
+        ...this.debugView(session.options),
+        file: session.file,
+      })
     }
 
     private get debugKey(): string | null {
@@ -911,12 +941,12 @@ customElements.define(
     set value(value: string | [string, { column: number; row: number }]) {
       if (typeof value === 'string') {
         if (this.model.value !== value) {
-          this.setValue(value)
+          this._settingValue = this.setValue(value)
         }
       } else {
         const [text, position] = value
         if (this.model.value !== text) {
-          this.setValue(text).then(() => {
+          this._settingValue = this.setValue(text).then(() => {
             this._editor.moveCursorToPosition(position)
           })
         }
