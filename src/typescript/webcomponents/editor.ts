@@ -495,9 +495,9 @@ customElements.define(
 
     /**
      * Attaches an ace-debugger overlay (breakpoints, stepping, variables), see
-     * https://github.com/andre-dietrich/ace-debugger. The panel goes into the
-     * `.lia-code-debugger` slot of the code block, above its terminal, unless
-     * `panelContainer` is given. A previous debugger of this editor is destroyed. With a
+     * https://github.com/andre-dietrich/ace-debugger. Toolbar and panel go
+     * into the `.lia-code-debugger` slot of the code block, above its
+     * terminal, unless `toolbarContainer`/`panelContainer` are given. A previous debugger of this editor is destroyed. With a
      * `data-debug` key the session survives a slide change and reappears
      * in the new editor, without one it ends with the editor.
      */
@@ -525,9 +525,9 @@ customElements.define(
         this.closest('.lia-code')?.querySelector<HTMLElement>(
           '.lia-code-debugger'
         )
-      return options.panelContainer || !slot
-        ? options
-        : { ...options, panelContainer: slot }
+      return slot
+        ? { toolbarContainer: slot, panelContainer: slot, ...options }
+        : options
     }
 
     setOption(option: string, value: any) {
