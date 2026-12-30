@@ -159,6 +159,12 @@
   }
 }
 
+// the toolbar of a debugger (lia-editor.attachDebugger) floats in the corner
+// of the copy button, so it moves to its left
+.lia-code__input .acedbg-toolbar--overlay {
+  right: 4.5rem;
+}
+
 .ace_editor {
   max-height: calc(
     var(--max-editor-line-count) *
