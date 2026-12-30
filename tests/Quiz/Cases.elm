@@ -201,12 +201,12 @@ cases =
                     |> BlockMsg.update BlockMsg.DropTarget
                     |> .value
                     |> Expect.equal (Block.Drop True False [])
-        , test "a highlighted drop zone gets a wider border" <|
+        , test "a highlighted drop zone is marked" <|
             \_ ->
                 case parseQuiz "[->[ (a) | b ]]\n" of
                     Just ( quiz, e ) ->
                         render config quiz { e | state = Block_State (Block.Drop True False []) }
-                            |> Query.has [ Selector.style "border" "5px dotted #888" ]
+                            |> Query.has [ Selector.class "is-highlighted" ]
 
                     Nothing ->
                         Expect.fail "no quiz"
