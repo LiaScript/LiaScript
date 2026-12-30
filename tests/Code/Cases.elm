@@ -59,7 +59,7 @@ view =
                 parseWithState "<!-- data-rtltext -->\n```js\na\n```\n"
                     |> Tuple.second
                     |> .code_model
-                    |> (\m -> View.view { lang = en, theme = "", model = m, code = Highlight 0, sync = Array.empty, cursors = [] })
+                    |> (\m -> View.view { lang = en, theme = "", model = m, code = Highlight 0, sectionID = 0, sync = Array.empty, cursors = [] })
                     |> Query.fromHtml
                     |> Query.find [ Selector.tag "lia-editor" ]
                     |> Expect.all
@@ -98,7 +98,7 @@ view =
                     |> Event.expect (Synchronize 0 0 (JE.string "delta"))
         , test "without a classroom the local editor is shown, even in sync mode" <|
             \_ ->
-                View.view { lang = en, theme = "", model = run [ ToggleSync 0 ], code = Evaluate 0, sync = Array.empty, cursors = [] }
+                View.view { lang = en, theme = "", model = run [ ToggleSync 0 ], code = Evaluate 0, sectionID = 0, sync = Array.empty, cursors = [] }
                     |> Query.fromHtml
                     |> Query.find [ Selector.tag "lia-editor" ]
                     |> Event.simulate (Event.custom "editorUpdate" (JE.object [ ( "detail", JE.string "x" ) ]))
@@ -107,7 +107,7 @@ view =
             \_ ->
                 course
                     |> (\m -> { m | evaluate = Array.map (\p -> { p | syncMode = True, syncLog = Log.add Log.Info "shared output" p.syncLog }) m.evaluate })
-                    |> (\m -> View.view { lang = en, theme = "", model = m, code = Evaluate 0, sync = Array.empty, cursors = [] })
+                    |> (\m -> View.view { lang = en, theme = "", model = m, code = Evaluate 0, sectionID = 0, sync = Array.empty, cursors = [] })
                     |> Query.fromHtml
                     |> Query.hasNot [ Selector.text "shared output" ]
         , test "the output of a highlighted block keeps the height set by the user" <|
@@ -117,7 +117,7 @@ view =
                     |> .code_model
                     |> Update.update Array.empty (Just 0) Array.empty (Resize (Highlight 0) "99px")
                     |> .value
-                    |> (\m -> View.view { lang = en, theme = "", model = m, code = Highlight 0, sync = Array.empty, cursors = [] })
+                    |> (\m -> View.view { lang = en, theme = "", model = m, code = Highlight 0, sectionID = 0, sync = Array.empty, cursors = [] })
                     |> Query.fromHtml
                     |> Query.find [ Selector.tag "lia-terminal" ]
                     |> Query.has [ Selector.attribute (Attr.property "height" (JE.string "99px")) ]
@@ -434,6 +434,7 @@ render model sync msgs =
         , theme = ""
         , model = List.foldl (\msg -> Update.update sync (Just 0) Array.empty msg >> .value) model msgs
         , code = Evaluate 0
+        , sectionID = 0
         , sync = sync
         , cursors = []
         }
