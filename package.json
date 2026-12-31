@@ -94,7 +94,7 @@
     "elm-test": "^0.19.1-revision12",
     "events": "^3.3.0",
     "jszip": "^3.10.1",
-    "katex": "^0.19.1",
+    "katex": "^0.19.6",
     "logger.ts": "^1.0.5",
     "node-elm-compiler": "^5.0.6",
     "parcel": "^2.8.3",
