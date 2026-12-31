@@ -65,7 +65,7 @@
     "build:h5p": "npm run clean && npx parcel build --no-source-maps --public-url . src/entry/h5p/index.html",
     "watch:h5p": "npx parcel serve src/entry/h5p/index.html",
     "format:scss": "npx prettier --write 'src/scss/**/*.scss'",
-    "minify:js": "find dist -name \"*.js\" -print0 | xargs -0 -P 4 -I {} sh -c 'before=$(wc -c < {}); if npx minify {} > {}.min 2>/dev/null; then after=$(wc -c < {}.min); if [ ${after} -lt ${before} ]; then mv {}.min {}; reduction=$((${before}-${after})); percent=$(awk \"BEGIN {printf \\\"%.2f\\\", ${reduction}/${before}*100}\"); echo \"{} reduced from ${before} to ${after} bytes (${percent}% reduction)\"; else rm {}.min; echo \"{} no reduction achieved, file size unchanged\"; fi; else echo \"{} minification failed, skipping\"; fi'"
+    "minify:js": "find dist -name \"*.js\" -print0 | xargs -0 -P 4 -I {} sh -c 'before=$(wc -c < {}); if npx terser {} --compress --mangle > {}.min 2>/dev/null; then after=$(wc -c < {}.min); if [ ${after} -lt ${before} ]; then mv {}.min {}; reduction=$((${before}-${after})); percent=$(awk \"BEGIN {printf \\\"%.2f\\\", ${reduction}/${before}*100}\"); echo \"{} reduced from ${before} to ${after} bytes (${percent}% reduction)\"; else rm {}.min; echo \"{} no reduction achieved, file size unchanged\"; fi; else echo \"{} minification failed, skipping\"; fi'"
   },
   "devDependencies": {
     "@convergencelabs/ace-collab-ext": "^0.6.0",
@@ -96,7 +96,6 @@
     "jszip": "^3.10.1",
     "katex": "^0.19.1",
     "logger.ts": "^1.0.5",
-    "minify": "^9.2.0",
     "node-elm-compiler": "^5.0.6",
     "parcel": "^2.8.3",
     "parcel-reporter-static-files-copy": "^1.5.3",
@@ -108,6 +107,7 @@
     "resize-observer-polyfill": "^1.5.1",
     "sass": "^1.109.0",
     "speech-rule-engine": "^5.0.0-rc.5",
+    "terser": "^5.51.4",
     "typescript": "^5.9.3",
     "uint8-to-base64": "^0.2.1",
     "util": "^0.12.5",
@@ -145,7 +145,7 @@
     "external-editor": {
       "tmp": "^0.2.7"
     },
-    "glob@11": "^15.0.3",
+    "glob@11": "^15.0.14",
     "echarts-wordcloud": {
       "echarts": "$echarts"
     }
